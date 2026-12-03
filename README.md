@@ -1,229 +1,103 @@
 # Japanese Vocabulary Learning App
 
 **Nhóm:** 19  
-**Đồ án môn học:** Lập trình di động  
-**Đề tài:** Xây dựng ứng dụng hỗ trợ học và ôn tập từ vựng tiếng Nhật
+**Môn học:** Lập trình di động — đồ án cuối kỳ  
+**Đề tài:** Ứng dụng hỗ trợ học và ôn tập từ vựng tiếng Nhật (JLPT N5–N4).
 
-Ứng dụng Android hỗ trợ học và ôn tập từ vựng tiếng Nhật (dự kiến JLPT N5–N4) thông qua **Vocabulary**, **Flashcard**, **Quiz** và **Learning Progress**. Dự án ưu tiên hoạt động **offline-first**, phù hợp với phạm vi đồ án môn học.
+> Trạng thái: Planning / UI-UX Design. Phân công 3 thành viên được chốt ngày 03/12/2026. Repo chưa có project Android; các nhiệm vụ dưới đây chưa được xác nhận hoàn thành.
 
-> **Trạng thái:** Planning & UI/UX Design — đang thiết kế giao diện trên Figma. Các chức năng bên dưới là **dự kiến**, chưa được xác nhận là đã hoàn thành.
+## Phạm vi và công nghệ
 
-## Chức năng dự kiến
+Ứng dụng offline-first: Vocabulary (danh sách, chi tiết, tìm kiếm/lọc), Flashcard (học và đánh dấu cần ôn), Quiz (trắc nghiệm và kết quả), Favorites, Learning Progress/Quiz History, Settings và Onboarding.
 
-| Chức năng | Mô tả |
-|---|---|
-| **Vocabulary** | Xem danh sách và chi tiết từ vựng; tìm kiếm, lọc theo cấp độ. |
-| **Flashcard** | Học từ vựng qua thẻ hai mặt. |
-| **Quiz** | Ôn tập bằng câu hỏi trắc nghiệm và xem kết quả. |
-| **Learning Progress** | Theo dõi kết quả và tiến độ học tập trên thiết bị. |
-| **Favorites** | Đánh dấu và xem lại những từ cần ôn tập. |
-| **Settings** | Thiết lập cơ bản cho trải nghiệm học tập. |
+- Android Studio, Java + XML, Material Design (ưu tiên Material 3 tương thích), Git/GitHub, Figma.
+- SQLite qua SQLiteOpenHelper/SQLiteDatabase; SharedPreferences cho thiết lập nhỏ và trạng thái onboarding.
+- N5–N4 là phạm vi dự kiến; số lượng từ, nguồn dữ liệu, cấu trúc bài học sẽ chốt trước khi seed. Không yêu cầu login thật, Firebase, backend, đồng bộ đám mây hoặc tính năng ngoài phạm vi nếu chưa được duyệt.
 
-**Phạm vi hiện tại:** ưu tiên lưu trữ dữ liệu cục bộ. Việc có cần tài khoản đăng nhập thực sự, đồng bộ đám mây hoặc backend sẽ được nhóm xem xét sau.
+## Figma — phân công 3 thành viên
 
-## Công nghệ sử dụng
+[Figma chung](https://www.figma.com/design/CRrZn0BlXLxURrJ57E6MS3/japanese-vocabulary-learning-app?node-id=3-3) · Page 02 - App Screens. Giữ nguyên số frame; trạng thái thực hiện do từng người cập nhật. Design System do TV1 điều phối.
 
-| Thành phần | Công nghệ |
-|---|---|
-| Ngôn ngữ | Java |
-| Giao diện | XML |
-| IDE | Android Studio |
-| Lưu trữ cục bộ | **SQLite** (`SQLiteOpenHelper`, `SQLiteDatabase`) |
-| Nền tảng | Android |
-| Thiết kế | Figma |
-| Quản lý mã nguồn | Git & GitHub |
+| Thành viên | Frame | Nội dung | Số màn |
+| --- | --- | --- | ---: |
+| TV1 — Nguyễn Thị Như Ý (nhóm trưởng) | 01–05, 22–24 | Splash, Onboarding Introduction/Practice/Progress, Home, Favorites List, Empty Favorites, Settings | 8 |
+| TV2 — Thái Duy Cường | 06–14 | Level Selection, Lesson List, Vocabulary List/Details, Flashcard Deck Selection/Settings/Front/Back/Completion | 9 |
+| TV3 — Phạm Thành Long | 15–21 | Quiz Settings/Question/Incorrect Answer Feedback/Results/Answer Review, Learning Progress, Quiz History | 7 |
+| Tổng | 01–24 | 24 frame (bao gồm các trạng thái của cùng một màn hình) | 24 |
 
-## UI/UX — Figma
+### Phân công code (nguồn chính thức)
 
-**Trạng thái:** In Progress.
+Mỗi người thiết kế Figma và triển khai Java/XML, dữ liệu và kiểm thử cho module mình. Mã T01–T23 là mã nhiệm vụ, không phải số GitHub Issue. Từng Issue nhóm theo module/nhánh.
 
-Nhóm đang thiết kế các màn hình dự kiến như Splash/Onboarding, Home, Vocabulary List/Detail, Flashcard, Quiz/Result, Favorites, Progress, Settings và các màn hình hỗ trợ khác.
+| ID | Người | Nhiệm vụ | Nhánh |
+| --- | --- | --- | --- |
+| T01 | TV1 | Khởi tạo project Android Java/XML | `feature/project-foundation` |
+| T02 | TV1 | Design System, Material, navigation chung | `feature/project-foundation` |
+| T03 | TV1 | SQLite, schema, model, dữ liệu mẫu | `feature/database` |
+| T04 | TV1 | Splash/Onboarding (01–04) | `feature/onboarding` |
+| T05 | TV1 | Home Dashboard (05) | `feature/home` |
+| T06 | TV1 | Favorites và trạng thái trống (22–23) | `feature/favorites` |
+| T07 | TV1 | Settings (24) | `feature/settings` |
+| T08 | TV1 | Tích hợp PR, review, test toàn app | `fix/integration` |
+| T09 | TV2 | Chọn JLPT N5/N4 (06) | `feature/vocabulary` |
+| T10 | TV2 | Danh sách bài (07) | `feature/vocabulary` |
+| T11 | TV2 | Danh sách từ, tìm kiếm/lọc (08) | `feature/vocabulary` |
+| T12 | TV2 | Chi tiết Kanji, Hiragana, nghĩa, ví dụ (09) | `feature/vocabulary` |
+| T13 | TV2 | Đánh dấu yêu thích, đồng bộ với TV1 | `feature/vocabulary` |
+| T14 | TV2 | Chọn deck/thiết lập Flashcard (10–11) | `feature/flashcard` |
+| T15 | TV2 | Lật thẻ, trước/sau (12–13) | `feature/flashcard` |
+| T16 | TV2 | Đã học/cần ôn, kết thúc và lưu tiến độ (14) | `feature/flashcard` |
+| T17 | TV3 | Chọn cấp độ/bài học Quiz (15) | `feature/quiz` |
+| T18 | TV3 | Tạo câu hỏi từ vocabulary chung | `feature/quiz` |
+| T19 | TV3 | Chọn đáp án, phản hồi đúng/sai, chuyển câu (16–17) | `feature/quiz` |
+| T20 | TV3 | Tính điểm/kết quả (18) | `feature/quiz` |
+| T21 | TV3 | Xem lại đáp án sai (19) | `feature/quiz` |
+| T22 | TV3 | Lưu và xem lịch sử Quiz (21) | `feature/quiz-history` |
+| T23 | TV3 | Thống kê Flashcard/Quiz, tiến độ (20) | `feature/learning-progress` |
 
-- **Figma:** https://www.figma.com/design/CRrZn0BlXLxURrJ57E6MS3/japanese-vocabulary-learning-app?node-id=0-1
-- Ảnh chụp giao diện và luồng điều hướng sẽ được cập nhật sau khi nhóm thống nhất thiết kế.
+### Quyền sửa file
 
-## Phân công thiết kế Figma hiện tại
+Tên file dưới đây là dự kiến, chốt khi TV1 khởi tạo project.
 
-| Người phụ trách | Màn hình | Tình trạng |
-|---|---|---|
-| **Nguyễn Thị Như Ý** | 01–05, 24 (Splash, Onboarding, Home, Settings) | Đang làm |
-| **Thái Duy Cường** | 06–09, 22–23 (Level, Lesson, Vocabulary, Favorites) | Chưa làm |
-| **Phạm Thành Long** | 10–14, 20 (Flashcard, Progress) | Chưa làm |
-| **Huỳnh Tấn Trung** | 15–19, 21 (Quiz, Quiz History) | Chưa làm |
+| Người | Phạm vi chủ động sửa |
+| --- | --- |
+| TV1 | Foundation, Splash/Onboarding, Home, Favorites, Settings; AppConstants, database, model dùng chung, Manifest, Gradle, res/values, menu chung và tài liệu chung. |
+| TV2 | Level/Lesson/Vocabulary/Flashcard Activity, Adapter, layout/drawable riêng của module. |
+| TV3 | Quiz/Result/Answer Review/Quiz History/Progress Activity, Adapter, layout/drawable riêng của module. |
 
-## Định hướng triển khai dữ liệu
+Các file chung do TV1 duyệt. TV2/TV3 đề xuất API/schema/Intent key trong Issue trước khi sửa. Xem [AGENTS.md](AGENTS.md), [UI Guidelines](docs/UI_GUIDELINES.md), [Database](docs/DATABASE.md).
 
-- **Database:** SQLite lưu trực tiếp trên thiết bị Android, không cần server để sử dụng chức năng học offline.
-- **Truy cập dữ liệu:** tạo `DatabaseHelper` kế thừa `SQLiteOpenHelper`; tổ chức các phương thức truy vấn riêng cho các module.
-- **Bảng dữ liệu dự kiến:** `lessons`, `vocabulary`, `favorites`, `learning_progress`, `quiz_history` (chưa chốt cột và quan hệ).
-- **Dữ liệu dùng chung:** Vocabulary, Flashcard, Quiz và Progress sử dụng cùng một database; không tạo nhiều database trùng lặp theo từng thành viên.
-- **An toàn dữ liệu:** sử dụng `?`/selection arguments cho truy vấn có đầu vào người dùng; chạy truy vấn nhiều dữ liệu trên background thread.
+## Thứ tự triển khai
 
-## Getting Started
+1. Cập nhật rules và phân công; mỗi người hoàn thiện Figma phần mình theo Design System.
+2. TV1 khởi tạo project, chốt SDK/JDK/Gradle, theme/navigation, model, constants, schema và API dùng chung; bật CI build phù hợp.
+3. Các module code song song từ develop đã có foundation; dữ liệu mẫu chỉ dùng tạm trong UI riêng nếu ghi rõ và thay bằng SQLite trước khi nghiệm thu.
+4. TV1 điều phối tích hợp Favorites ↔ Vocabulary, Flashcard ↔ Progress, Quiz ↔ History/Progress; kiểm thử toàn luồng và UI.
+5. Review, build, demo, hoàn thiện báo cáo; PR develop → main.
 
-### Yêu cầu
+## Git workflow
 
-- Android Studio
-- Android SDK
-- Git
-- Android Emulator hoặc thiết bị Android thật
-- JDK tương thích với Android Gradle Plugin của dự án
+Đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi code. Mỗi module có nhánh riêng từ develop, PR về develop, ít nhất 1 approval và kiểm thử. Không push trực tiếp main/develop, force push, tự merge PR, sửa file ngoài phạm vi hay stage toàn bộ project.
 
-### Clone repository
-
-```bash
+```powershell
 git clone https://github.com/y0unglewis/japanese-vocabulary-learning-app.git
 cd japanese-vocabulary-learning-app
-```
-
-### Mở dự án
-
-1. Mở Android Studio và chọn **Open**.
-2. Chọn thư mục repository vừa clone.
-3. Nếu repository đã có dự án Android, chờ Gradle Sync và cài SDK theo yêu cầu.
-4. Chọn emulator hoặc điện thoại Android để chạy ứng dụng.
-
-> Hướng dẫn build/run sẽ được kiểm chứng và cập nhật theo cấu trúc mã nguồn thực tế. Repo đang trong giai đoạn chuẩn bị nên không cam kết hiện đã có bản ứng dụng chạy hoàn chỉnh.
-
-## Git Workflow
-
-Dự án sử dụng Git và GitHub để quản lý mã nguồn, phân chia công việc và tích hợp các chức năng do từng thành viên phát triển.
-
-### 1. Quy ước Branch
-
-| Branch | Mục đích |
-|---|---|
-| `main` | Chứa phiên bản ổn định của ứng dụng |
-| `develop` | Tích hợp và kiểm thử code từ các thành viên |
-| `feature/*` | Phát triển chức năng mới |
-| `fix/*` | Sửa lỗi |
-
-**Quy tắc làm việc:**
-
-- Mỗi thành viên phải tạo **branch riêng từ `develop`** trước khi bắt đầu code.
-- Không làm việc hoặc push trực tiếp lên `main` và `develop`.
-- Sau khi hoàn thành, push code lên branch cá nhân và tạo **Pull Request (PR) vào `develop`**.
-- PR cần được review và có ít nhất **1 approval** trước khi merge.
-- Chỉ đưa code từ `develop` lên `main` thông qua PR sau khi đã tích hợp và kiểm thử ổn định.
-
-### 2. Clone repository (lần đầu)
-
-```bash
-git clone https://github.com/y0unglewis/japanese-vocabulary-learning-app.git
-
-cd japanese-vocabulary-learning-app
-```
-
-### 3. Tạo branch riêng trước khi code
-
-Đảm bảo branch `develop` đã được cập nhật:
-
-```bash
+git fetch origin
 git switch develop
-git pull origin develop
+git pull --ff-only origin develop
+git switch -c feature/vocabulary
 ```
 
-Tạo branch mới:
+Tên nhánh ví dụ cho TV2; dùng tên trong bảng phân công. Chỉ stage từng file thuộc Issue. PR cần screenshot, bước test, ghi rõ phần chưa kiểm thử.
 
-```bash
-git switch -c feature/feature-name
-```
+## Getting started
 
-Thay `feature-name` bằng tên chức năng phụ trách.
+Cần Android Studio, Android SDK, Git và emulator/thiết bị thật. Sau khi T01 hoàn tất, mở project bằng Android Studio, Gradle Sync, chạy `./gradlew :app:assembleDebug` (Windows: ` .\gradlew.bat :app:assembleDebug`). Chưa có source Android nên chưa thể build ở giai đoạn này.
 
-**Ví dụ:**
+## Tài liệu
 
-- `feature/home`
-- `feature/vocabulary`
-- `feature/flashcard`
-- `feature/quiz`
-- `fix/quiz-scoring`
-
-### 4. Commit và Push code
-
-Sau khi hoàn thành một phần công việc, kiểm tra các file đã thay đổi:
-
-```bash
-git status
-```
-
-Thêm và commit:
-
-```bash
-git add .
-git commit -m "feat: implement flashcard screen"
-```
-
-Push lên branch riêng:
-
-```bash
-git push -u origin feature/flashcard
-```
-
-**Lưu ý:** Thay `feature/flashcard` bằng tên branch đang làm việc. Những lần push tiếp theo trên cùng branch chỉ cần chạy:
-
-```bash
-git push
-```
-
-### 5. Tạo Pull Request vào `develop`
-
-Sau khi push code thành công:
-
-1. Mở repository trên GitHub.
-2. Vào **Pull requests** → **New pull request**.
-3. Chọn:
-   - **Base:** `develop`
-   - **Compare:** branch cá nhân (`feature/*` hoặc `fix/*`).
-4. Đặt tiêu đề và mô tả những thay đổi đã thực hiện.
-5. Chọn **Create pull request**.
-6. Chờ thành viên khác review và approve.
-7. Khi PR đáp ứng yêu cầu review và không có xung đột, tiến hành merge vào `develop`.
-
-**Lưu ý:** `git push` chỉ đưa code lên branch cá nhân. Code chỉ được tích hợp vào `develop` sau khi PR được merge.
-
-### 6. Bắt đầu công việc tiếp theo
-
-Sau khi PR đã được merge, cập nhật branch `develop`:
-
-```bash
-git switch develop
-git pull origin develop
-```
-
-Tạo branch mới cho công việc tiếp theo:
-
-```bash
-git switch -c feature/next-feature
-```
-
-Không tiếp tục phát triển chức năng mới trên branch cũ đã merge.
-
-### 7. Merge `develop` vào `main`
-
-Khi các chức năng đã được tích hợp và kiểm thử ổn định:
-
-1. Vào **Pull requests** → **New pull request**.
-2. Chọn **Base: `main`** và **Compare: `develop`**.
-3. Review những thay đổi trước khi merge.
-4. Merge PR khi đáp ứng các yêu cầu của repository.
-
-`main` được sử dụng để lưu trữ phiên bản ổn định của đồ án.
-
-### 8. Quy ước Commit Message
-
-Sử dụng commit message ngắn gọn, mô tả đúng nội dung thay đổi.
-
-| Prefix | Mục đích | Ví dụ |
-|---|---|---|
-| `feat:` | Thêm chức năng | `feat: add quiz screen` |
-| `fix:` | Sửa lỗi | `fix: correct quiz score` |
-| `docs:` | Cập nhật tài liệu | `docs: update README` |
-| `style:` | Chỉnh giao diện/định dạng | `style: adjust home layout` |
-| `refactor:` | Cải thiện code | `refactor: simplify database helper` |
-
-**Không commit** các file cấu hình cá nhân của IDE, file build, mật khẩu hoặc thông tin nhạy cảm.
-
-## Project Status
-
-**Planning / UI-UX Design (In Progress)**
+- [AGENTS.md](AGENTS.md): quy tắc bắt buộc cho người và AI agents.
+- [CONTRIBUTING.md](CONTRIBUTING.md): Git/PR.
+- [UI Guidelines](docs/UI_GUIDELINES.md): chuẩn UI/UX.
+- [Database](docs/DATABASE.md): hợp đồng dữ liệu dự kiến.
+- [CI setup](docs/CI_SETUP.md): chuẩn bị CI sau foundation.

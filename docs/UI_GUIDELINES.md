@@ -1,0 +1,17 @@
+# UI Guidelines — Japanese Vocabulary Learning App
+
+[Figma chung](https://www.figma.com/design/CRrZn0BlXLxURrJ57E6MS3/japanese-vocabulary-learning-app?node-id=3-3) là nguồn bố cục. Page Design System do TV1 điều phối. Frame 360×800 hiện có là kích thước tham chiếu, không phải kích thước Android bắt buộc. Bảng màu/font chính thức chưa chốt trong repo; không copy palette GearHub.
+
+## Quy chuẩn
+
+- Material 3 theme (nếu SDK/thư viện tương thích), MaterialButton, MaterialCardView, TextInputLayout/TextInputEditText, TabLayout/Chip khi hợp lý. Không thêm dependency chưa duyệt.
+- Dùng colors.xml, themes/styles.xml, dimens.xml, strings.xml chung do TV1 thiết lập. Đề xuất spacing 8/16/24dp, lề 16dp, vùng chạm tối thiểu 48dp, tiêu đề 22–24sp, body 14–16sp; chỉnh theo Figma và khả năng đọc.
+- Nhật ngữ: Kanji/Hiragana rõ, không cắt dấu, nghĩa Việt dễ đọc; chữ dài xuống dòng; font fallback hỗ trợ Nhật/Việt. Không hardcode màu hoặc hệ font riêng.
+- Mỗi màn có CTA chính, thứ bậc nội dung, icon dễ hiểu/contentDescription, trạng thái chọn/bấm/disabled. Không dùng màu là tín hiệu duy nhất cho đúng/sai.
+- Empty state cho Favorites/search/quiz history; lỗi đọc dữ liệu có hướng xử lý; kết quả học phản ánh dữ liệu thực tế.
+- Flashcard front/back là trạng thái, không cần Activity riêng cho mỗi frame. Quiz feedback cũng có thể là trạng thái cùng màn; tránh Activity thừa. Back và navigation nhất quán.
+- Test màn nhỏ 360dp, font scale lớn, bàn phím, scroll và trạng thái xoay màn phù hợp. Chụp screenshot cùng emulator/kích thước khi bàn giao.
+
+## Phối hợp
+
+TV1 thiết lập theme/resource, TV2/TV3 dùng lại. File/layout riêng đặt tên theo module. Không ghi đè component của người khác. Figma và XML cần tương ứng; nếu thay thiết kế, ghi rõ trong PR. Không tuyên bố UI hoàn chỉnh nếu chưa chạy thực tế.
