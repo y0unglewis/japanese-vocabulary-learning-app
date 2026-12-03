@@ -55,6 +55,25 @@ Mỗi người thiết kế Figma và triển khai Java/XML, dữ liệu và ki�
 | T22 | TV3 | Lưu và xem lịch sử Quiz (21) | `feature/quiz-history` |
 | T23 | TV3 | Thống kê Flashcard/Quiz, tiến độ (20) | `feature/learning-progress` |
 
+### GitHub Issues
+
+[Danh sách Issues](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues) — 12 Issues theo module, bao phủ T01–T23. Thành viên đọc Issue trước khi tạo nhánh.
+
+| Issue | Nhiệm vụ | Người | Module |
+| --- | --- | --- | --- |
+| [#3](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/3) | T01–T02 | TV1 | Foundation |
+| [#4](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/4) | T03 | TV1 | Database |
+| [#5](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/5) | T04 | TV1 | Onboarding |
+| [#6](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/6) | T05 | TV1 | Home |
+| [#7](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/7) | T06 | TV1 | Favorites |
+| [#8](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/8) | T07 | TV1 | Settings |
+| [#9](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/9) | T08 | TV1 | Integration |
+| [#10](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/10) | T09–T13 | TV2 | Vocabulary |
+| [#11](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/11) | T14–T16 | TV2 | Flashcard |
+| [#12](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/12) | T17–T21 | TV3 | Quiz |
+| [#13](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/13) | T22 | TV3 | Quiz History |
+| [#14](https://github.com/y0unglewis/japanese-vocabulary-learning-app/issues/14) | T23 | TV3 | Learning Progress |
+
 ### Quyền sửa file
 
 Tên file dưới đây là dự kiến, chốt khi TV1 khởi tạo project.
@@ -92,7 +111,7 @@ Tên nhánh ví dụ cho TV2; dùng tên trong bảng phân công. Chỉ stage t
 
 ## Getting started
 
-Cần Android Studio, Android SDK, Git và emulator/thiết bị thật. Sau khi T01 hoàn tất, mở project bằng Android Studio, Gradle Sync, chạy `./gradlew :app:assembleDebug` (Windows: ` .\gradlew.bat :app:assembleDebug`). Chưa có source Android nên chưa thể build ở giai đoạn này.
+Cần Android Studio, Android SDK, Git và emulator/thiết bị thật. Sau khi T01 hoàn tất, mở project bằng Android Studio, Gradle Sync, chạy `./gradlew :app:assembleDebug` (Windows: `.\gradlew.bat :app:assembleDebug`). Chưa có source Android nên chưa thể build ở giai đoạn này.
 
 ## Tài liệu
 
