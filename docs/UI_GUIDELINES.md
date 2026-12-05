@@ -1,6 +1,6 @@
 # UI Guidelines — Japanese Vocabulary Learning App
 
-[Figma chung](https://www.figma.com/design/CRrZn0BlXLxURrJ57E6MS3/japanese-vocabulary-learning-app?node-id=3-3) là nguồn bố cục. Page Design System do TV1 điều phối. Frame 360×800 hiện có là kích thước tham chiếu, không phải kích thước Android bắt buộc. Bảng màu/font chính thức chưa chốt trong repo; không copy palette GearHub.
+[Figma chung](https://www.figma.com/design/CRrZn0BlXLxURrJ57E6MS3/japanese-vocabulary-learning-app?node-id=3-3) là nguồn bố cục. Page Design System do TV1 điều phối. Frame 360×800 hiện có là kích thước tham chiếu, không phải kích thước Android bắt buộc. Màu gốc đã đọc từ Figma: primary #C65D7B, background #F8EDEB, surface #FFF9F9, border #E9D5D3, text #6B4F4F, muted #8A7B7B. Font theo Figma: Be Vietnam Pro cho tiếng Việt và Noto Sans JP cho Nhật; bản foundation đang dùng font hệ thống hỗ trợ Việt/Nhật, chưa nhúng font. Không copy palette GearHub. Dùng biến thể primary_dark #9D3E5D và text_secondary #735F60 cho chữ/nút tương phản tốt hơn. Xem [Foundation](FOUNDATION.md).
 
 ## Quy chuẩn
 
