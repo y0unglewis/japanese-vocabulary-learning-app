@@ -1,0 +1,53 @@
+name: Android build
+
+on:
+  push:
+    branches: [develop, 'feature/**', 'fix/**']
+  pull_request:
+    branches: [develop, main, 'feature/project-foundation']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build and unit tests
+        run: |
+          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+          else
+            gradle :app:assembleDebug :app:testDebugUnitTest --stacktrace
+          fi
+      - name: Generate missing Gradle wrapper for handoff
+        if: always()
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            work="$(mktemp -d)"
+            printf "rootProject.name = 'WrapperBootstrap'\n" > "$work/settings.gradle"
+            gradle -p "$work" wrapper --gradle-version 8.9 --distribution-type bin
+            mkdir -p gradle/wrapper
+            cp "$work/gradle/wrapper/gradle-wrapper.jar" gradle/wrapper/
+            cp "$work/gradlew" "$work/gradlew.bat" .
+            echo 'Official Gradle 8.9 wrapper generated for repository handoff.'
+            base64 -w 120 gradle/wrapper/gradle-wrapper.jar | sed 's/^/WRAPPER_B64:/'
+          fi
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotoba-debug
+          path: app/build/outputs/apk/debug/*.apk

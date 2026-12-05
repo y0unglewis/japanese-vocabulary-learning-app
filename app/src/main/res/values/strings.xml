@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kotoba</string>
+    <string name="app_title_japanese">ことば</string>
+    <string name="app_subtitle">Học từ vựng tiếng Nhật</string>
+    <string name="nav_home">Trang chủ</string>
+    <string name="nav_vocabulary">Từ vựng</string>
+    <string name="nav_flashcard">Flashcard</string>
+    <string name="nav_quiz">Quiz</string>
+    <string name="nav_progress">Tiến độ</string>
+    <string name="foundation_title">Nền tảng ứng dụng</string>
+    <string name="foundation_description">Bản khởi tạo dành cho nhóm phát triển. Các màn hình học tập sẽ được tích hợp theo Issues.</string>
+    <string name="feature_not_ready">Chức năng đang được phát triển.</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Màu gốc của Figma, giữ nguyên để dùng chung. -->
+    <color name="kotoba_primary">#C65D7B</color>
+    <color name="kotoba_background">#F8EDEB</color>
+    <color name="kotoba_surface">#FFF9F9</color>
+    <color name="kotoba_border">#E9D5D3</color>
+    <color name="kotoba_text">#6B4F4F</color>
+    <color name="kotoba_muted">#8A7B7B</color>
+    <!-- Biến thể đậm cho chữ/nút có độ tương phản tốt hơn. -->
+    <color name="kotoba_primary_dark">#9D3E5D</color>
+    <color name="kotoba_text_secondary">#735F60</color>
+    <color name="kotoba_on_primary">#FFFFFF</color>
+    <color name="kotoba_selected">#F5DDE5</color>
+    <color name="kotoba_success">#34734F</color>
+    <color name="kotoba_error">#A83245</color>
+</resources>
