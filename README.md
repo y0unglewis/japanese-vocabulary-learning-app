@@ -4,7 +4,7 @@
 **Môn học:** Lập trình di động — đồ án cuối kỳ  
 **Đề tài:** Ứng dụng hỗ trợ học và ôn tập từ vựng tiếng Nhật (JLPT N5–N4).
 
-> Trạng thái: Planning / UI-UX Design. Phân công 3 thành viên được chốt ngày 03/12/2026. Repo chưa có project Android; các nhiệm vụ dưới đây chưa được xác nhận hoàn thành.
+> Trạng thái: Planning / UI-UX Design. Phân công 3 thành viên được chốt ngày 03/12/2026. Foundation đang được triển khai ở Issue #3; SQLite ở Issue #4. Các module học tập chưa được xác nhận hoàn thành.
 
 ## Phạm vi và công nghệ
 
@@ -111,7 +111,7 @@ Tên nhánh ví dụ cho TV2; dùng tên trong bảng phân công. Chỉ stage t
 
 ## Getting started
 
-Cần Android Studio, Android SDK, Git và emulator/thiết bị thật. Sau khi T01 hoàn tất, mở project bằng Android Studio, Gradle Sync, chạy `./gradlew :app:assembleDebug` (Windows: `.\gradlew.bat :app:assembleDebug`). Chưa có source Android nên chưa thể build ở giai đoạn này.
+Cần Android Studio, Android SDK, Git và emulator/thiết bị thật. Sau khi T01 hoàn tất, mở project bằng Android Studio, Gradle Sync, chạy `./gradlew :app:assembleDebug` (Windows: `.\gradlew.bat :app:assembleDebug`). Source nền tảng ở nhánh feature/project-foundation; sau khi PR được duyệt và merge, pull develop để dùng chung. Xem [Foundation](docs/FOUNDATION.md).
 
 ## Tài liệu
 
