@@ -1,0 +1,331 @@
+package com.example.japanese_vocabulary_learning_app.database;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.DatabaseUtils;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import com.example.japanese_vocabulary_learning_app.AppConstants;
+import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
+import com.example.japanese_vocabulary_learning_app.model.Lesson;
+import com.example.japanese_vocabulary_learning_app.model.QuizResult;
+import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Objects;
+
+public class DatabaseHelper extends SQLiteOpenHelper {
+    private static final String DB_NAME = "kotoba.db";
+    private static final int DB_VERSION = 1;
+    private static DatabaseHelper instance;
+
+    public static synchronized DatabaseHelper getInstance(Context context) {
+        if (instance == null) {
+            instance = new DatabaseHelper(context.getApplicationContext(), DB_NAME);
+        }
+        return instance;
+    }
+
+    // Tên null dành cho database in-memory trong kiểm thử.
+    DatabaseHelper(Context context, String name) {
+        super(context, name, null, DB_VERSION);
+    }
+
+    @Override
+    public void onConfigure(SQLiteDatabase db) {
+        super.onConfigure(db);
+        db.setForeignKeyConstraintsEnabled(true);
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        createLearningTables(db);
+        createProgressTables(db);
+        SampleVocabulary.seed(db);
+    }
+
+    private void createLearningTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE lessons (" +
+                "id INTEGER PRIMARY KEY, level TEXT NOT NULL CHECK(level IN ('N5','N4')), " +
+                "name TEXT NOT NULL, sort_order INTEGER NOT NULL, UNIQUE(level, sort_order))");
+        db.execSQL("CREATE TABLE vocabulary (" +
+                "id INTEGER PRIMARY KEY, lesson_id INTEGER NOT NULL REFERENCES lessons(id), " +
+                "japanese TEXT NOT NULL, hiragana TEXT NOT NULL, meaning TEXT NOT NULL, " +
+                "example TEXT NOT NULL DEFAULT '', example_meaning TEXT NOT NULL DEFAULT '', " +
+                "UNIQUE(lesson_id, japanese, hiragana))");
+        db.execSQL("CREATE INDEX idx_vocabulary_lesson ON vocabulary(lesson_id)");
+    }
+
+    private void createProgressTables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE favorites (" +
+                "vocabulary_id INTEGER PRIMARY KEY REFERENCES vocabulary(id), " +
+                "created_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE learning_progress (" +
+                "vocabulary_id INTEGER PRIMARY KEY REFERENCES vocabulary(id), " +
+                "status TEXT NOT NULL CHECK(status IN ('learned','review')), " +
+                "last_studied_at INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE quiz_history (" +
+                "id TEXT PRIMARY KEY NOT NULL, level TEXT NOT NULL CHECK(level IN ('N5','N4')), " +
+                "lesson_id INTEGER REFERENCES lessons(id), " +
+                "total_questions INTEGER NOT NULL CHECK(total_questions > 0), " +
+                "correct_count INTEGER NOT NULL CHECK(correct_count >= 0 AND correct_count <= total_questions), " +
+                "finished_at INTEGER NOT NULL CHECK(finished_at > 0))");
+        db.execSQL("CREATE INDEX idx_quiz_finished ON quiz_history(finished_at)");
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // Chưa có migration vì đây là schema v1. Không DROP bảng để nâng cấp.
+        throw new IllegalStateException("Chưa có migration " + oldVersion + " -> " + newVersion);
+    }
+
+    public ArrayList<Lesson> getLessonsByLevel(String level) {
+        ArrayList<Lesson> lessons = new ArrayList<>();
+        String selection = level == null ? null : "level = ?";
+        String[] args = level == null ? null : new String[]{level};
+        try (Cursor cursor = getReadableDatabase().query("lessons", null, selection, args,
+                null, null, "level DESC, sort_order ASC")) {
+            while (cursor.moveToNext()) {
+                lessons.add(readLesson(cursor));
+            }
+        }
+        return lessons;
+    }
+
+    public Lesson getLessonById(int lessonId) {
+        try (Cursor cursor = getReadableDatabase().query("lessons", null, "id = ?",
+                new String[]{String.valueOf(lessonId)}, null, null, null)) {
+            return cursor.moveToFirst() ? readLesson(cursor) : null;
+        }
+    }
+
+    public ArrayList<Vocabulary> getVocabularyByLesson(int lessonId) {
+        return queryVocabulary("WHERE v.lesson_id = ?", new String[]{String.valueOf(lessonId)});
+    }
+
+    public ArrayList<Vocabulary> getVocabularyByLevel(String level) {
+        if (level == null) return queryVocabulary("", null);
+        return queryVocabulary("WHERE l.level = ?", new String[]{level});
+    }
+
+    public Vocabulary getVocabularyById(int id) {
+        ArrayList<Vocabulary> words = queryVocabulary("WHERE v.id = ?", new String[]{String.valueOf(id)});
+        return words.isEmpty() ? null : words.get(0);
+    }
+
+    private ArrayList<Vocabulary> queryVocabulary(String where, String[] args) {
+        ArrayList<Vocabulary> words = new ArrayList<>();
+        String sql = "SELECT v.* FROM vocabulary v JOIN lessons l ON l.id = v.lesson_id "
+                + where + " ORDER BY l.level DESC, l.sort_order, v.id";
+        try (Cursor cursor = getReadableDatabase().rawQuery(sql, args)) {
+            while (cursor.moveToNext()) words.add(readVocabulary(cursor));
+        }
+        return words;
+    }
+
+    // Lọc theo cấp độ/bài, sau đó tìm trong danh sách đã chọn.
+    // Chỉ bỏ dấu Latin để không làm mất dấu dakuten trong tiếng Nhật.
+    public ArrayList<Vocabulary> searchVocabulary(String keyword, String level, Integer lessonId) {
+        ArrayList<Vocabulary> source;
+        if (lessonId != null) {
+            Lesson lesson = getLessonById(lessonId);
+            if (lesson == null || (level != null && !level.equals(lesson.getLevel()))) {
+                return new ArrayList<>();
+            }
+            source = getVocabularyByLesson(lessonId);
+        } else {
+            source = getVocabularyByLevel(level);
+        }
+        String query = normalize(keyword);
+        if (query.isEmpty()) return source;
+        ArrayList<Vocabulary> results = new ArrayList<>();
+        for (Vocabulary word : source) {
+            if (normalize(word.getJapanese()).contains(query)
+                    || normalize(word.getHiragana()).contains(query)
+                    || normalize(word.getMeaning()).contains(query)) {
+                results.add(word);
+            }
+        }
+        return results;
+    }
+
+    private String normalize(String value) {
+        if (value == null) return "";
+        String lower = value.trim().toLowerCase(Locale.ROOT).replace('đ', 'd');
+        String decomposed = Normalizer.normalize(lower, Normalizer.Form.NFD);
+        return Normalizer.normalize(decomposed.replaceAll("(?<=[a-z])\\p{M}+", ""),
+                Normalizer.Form.NFC);
+    }
+
+    public ArrayList<Vocabulary> getFavorites() {
+        ArrayList<Vocabulary> words = new ArrayList<>();
+        String sql = "SELECT v.* FROM vocabulary v JOIN favorites f ON v.id = f.vocabulary_id "
+                + "ORDER BY f.created_at DESC, v.id";
+        try (Cursor cursor = getReadableDatabase().rawQuery(sql, null)) {
+            while (cursor.moveToNext()) words.add(readVocabulary(cursor));
+        }
+        return words;
+    }
+
+    public boolean isFavorite(int vocabularyId) {
+        return DatabaseUtils.longForQuery(getReadableDatabase(),
+                "SELECT COUNT(*) FROM favorites WHERE vocabulary_id = ?",
+                new String[]{String.valueOf(vocabularyId)}) > 0;
+    }
+
+    public boolean addFavorite(int vocabularyId) {
+        if (getVocabularyById(vocabularyId) == null) return false;
+        ContentValues values = new ContentValues();
+        values.put("vocabulary_id", vocabularyId);
+        values.put("created_at", System.currentTimeMillis());
+        long row = getWritableDatabase().insertWithOnConflict("favorites", null, values,
+                SQLiteDatabase.CONFLICT_IGNORE);
+        return row != -1 || isFavorite(vocabularyId);
+    }
+
+    public boolean removeFavorite(int vocabularyId) {
+        getWritableDatabase().delete("favorites", "vocabulary_id = ?",
+                new String[]{String.valueOf(vocabularyId)});
+        return !isFavorite(vocabularyId);
+    }
+
+    public boolean saveLearningProgress(int vocabularyId, String status) {
+        if (!AppConstants.STATUS_LEARNED.equals(status) && !AppConstants.STATUS_REVIEW.equals(status)) {
+            return false;
+        }
+        if (getVocabularyById(vocabularyId) == null) return false;
+        ContentValues values = new ContentValues();
+        values.put("vocabulary_id", vocabularyId);
+        values.put("status", status);
+        values.put("last_studied_at", System.currentTimeMillis());
+        // Một dòng cho mỗi từ, cập nhật trạng thái thay vì cộng số đếm trùng.
+        return getWritableDatabase().insertWithOnConflict("learning_progress", null, values,
+                SQLiteDatabase.CONFLICT_REPLACE) != -1;
+    }
+
+    public ArrayList<LearningProgress> getLearningProgress() {
+        ArrayList<LearningProgress> results = new ArrayList<>();
+        try (Cursor cursor = getReadableDatabase().query("learning_progress", null,
+                null, null, null, null, "last_studied_at DESC")) {
+            while (cursor.moveToNext()) {
+                results.add(new LearningProgress(number(cursor, "vocabulary_id"),
+                        string(cursor, "status"), longNumber(cursor, "last_studied_at")));
+            }
+        }
+        return results;
+    }
+
+    public int getVocabularyCount() {
+        return (int) DatabaseUtils.longForQuery(getReadableDatabase(),
+                "SELECT COUNT(*) FROM vocabulary", null);
+    }
+
+    public int getLearnedCount() {
+        return countProgress(AppConstants.STATUS_LEARNED);
+    }
+
+    public int getReviewCount() {
+        return countProgress(AppConstants.STATUS_REVIEW);
+    }
+
+    private int countProgress(String status) {
+        return (int) DatabaseUtils.longForQuery(getReadableDatabase(),
+                "SELECT COUNT(*) FROM learning_progress WHERE status = ?", new String[]{status});
+    }
+
+    public boolean saveQuizResult(QuizResult result) {
+        if (!validQuiz(result)) return false;
+        ContentValues values = new ContentValues();
+        values.put("id", result.getId());
+        values.put("level", result.getLevel());
+        if (result.getLessonId() == null) values.putNull("lesson_id");
+        else values.put("lesson_id", result.getLessonId());
+        values.put("total_questions", result.getTotalQuestions());
+        values.put("correct_count", result.getCorrectCount());
+        values.put("finished_at", result.getFinishedAt());
+
+        long row = getWritableDatabase().insertWithOnConflict("quiz_history", null, values,
+                SQLiteDatabase.CONFLICT_IGNORE);
+        if (row != -1) return true;
+        // Cùng ID và nội dung là lần lưu lại, không tạo thêm lịch sử.
+        QuizResult saved = getQuizResultById(result.getId());
+        return saved != null && sameQuiz(saved, result);
+    }
+
+    private boolean validQuiz(QuizResult result) {
+        if (result == null || result.getId() == null || result.getId().trim().isEmpty()
+                || result.getFinishedAt() <= 0 || result.getTotalQuestions() <= 0
+                || result.getCorrectCount() < 0
+                || result.getCorrectCount() > result.getTotalQuestions()) return false;
+        String level = result.getLevel();
+        if (!AppConstants.LEVEL_N5.equals(level) && !AppConstants.LEVEL_N4.equals(level)) {
+            return false;
+        }
+        Integer lessonId = result.getLessonId();
+        if (lessonId != null) {
+            Lesson lesson = getLessonById(lessonId);
+            if (lesson == null || !level.equals(lesson.getLevel())) return false;
+            return result.getTotalQuestions() <= getVocabularyByLesson(lessonId).size();
+        }
+        return result.getTotalQuestions() <= getVocabularyByLevel(level).size();
+    }
+
+    private boolean sameQuiz(QuizResult a, QuizResult b) {
+        return a.getLevel().equals(b.getLevel())
+                && Objects.equals(a.getLessonId(), b.getLessonId())
+                && a.getTotalQuestions() == b.getTotalQuestions()
+                && a.getCorrectCount() == b.getCorrectCount()
+                && a.getFinishedAt() == b.getFinishedAt();
+    }
+
+    public QuizResult getQuizResultById(String id) {
+        try (Cursor cursor = getReadableDatabase().query("quiz_history", null, "id = ?",
+                new String[]{id}, null, null, null)) {
+            return cursor.moveToFirst() ? readQuiz(cursor) : null;
+        }
+    }
+
+    public ArrayList<QuizResult> getQuizHistory() {
+        ArrayList<QuizResult> results = new ArrayList<>();
+        try (Cursor cursor = getReadableDatabase().query("quiz_history", null,
+                null, null, null, null, "finished_at DESC, id")) {
+            while (cursor.moveToNext()) results.add(readQuiz(cursor));
+        }
+        return results;
+    }
+
+    private Lesson readLesson(Cursor c) {
+        return new Lesson(number(c, "id"), string(c, "level"), string(c, "name"),
+                number(c, "sort_order"));
+    }
+
+    private Vocabulary readVocabulary(Cursor c) {
+        return new Vocabulary(number(c, "id"), number(c, "lesson_id"),
+                string(c, "japanese"), string(c, "hiragana"), string(c, "meaning"),
+                string(c, "example"), string(c, "example_meaning"));
+    }
+
+    private QuizResult readQuiz(Cursor c) {
+        int column = c.getColumnIndexOrThrow("lesson_id");
+        Integer lessonId = c.isNull(column) ? null : c.getInt(column);
+        return new QuizResult(string(c, "id"), string(c, "level"), lessonId,
+                number(c, "total_questions"), number(c, "correct_count"),
+                longNumber(c, "finished_at"));
+    }
+
+    private int number(Cursor c, String column) {
+        return c.getInt(c.getColumnIndexOrThrow(column));
+    }
+
+    private long longNumber(Cursor c, String column) {
+        return c.getLong(c.getColumnIndexOrThrow(column));
+    }
+
+    private String string(Cursor c, String column) {
+        return c.getString(c.getColumnIndexOrThrow(column));
+    }
+}

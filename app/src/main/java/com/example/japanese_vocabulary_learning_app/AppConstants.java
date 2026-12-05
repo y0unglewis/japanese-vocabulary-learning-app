@@ -13,4 +13,6 @@ public final class AppConstants {
 
     public static final String PREF_SETTINGS = "kotoba_settings";
     public static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
+    public static final String STATUS_LEARNED = "learned";
+    public static final String STATUS_REVIEW = "review";
 }
