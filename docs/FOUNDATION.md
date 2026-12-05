@@ -7,7 +7,7 @@
 - Packages: model, database, adapter, ui, util (tạo khi có class thực tế). AppConstants dùng chung.
 - NavigationHelper.bind(activity, R.id.nav_...) dùng với BottomNavigationView ID bottomNav + menu main_navigation. Màn đích dự kiến: HomeActivity, LevelSelectionActivity, FlashcardDeckActivity, QuizSettingsActivity, LearningProgressActivity trong ui. Khi module có Activity, báo TV1 đăng ký Manifest; không thêm Activity giả. Favorites/Settings/History mở bằng Intent từ màn phù hợp, không thêm tab. Năm tab là khung đề xuất; đối chiếu Home Figma khi hoàn thiện.
 - Màu Figma: #C65D7B, #F8EDEB, #FFF9F9, #E9D5D3, #6B4F4F, #8A7B7B. Có biến thể đậm cho nút/chữ. Figma định hướng Be Vietnam Pro và Noto Sans JP; hiện dùng font hệ thống/fallback hỗ trợ Nhật, chờ nhập font có license. Icon vector nền tảng là tạm, chưa phải export bộ asset Figma.
-- Chạy Gradle Sync, assembleDebug và emulator trước khi merge. Không coi kiểm tra tĩnh là build. Xem docs/CI_SETUP.md.
+- Gradle Wrapper 8.9 được thêm với JAR do Gradle tạo (khớp SHA blob của GearHub). Chạy Gradle Sync, assembleDebug và emulator trước khi merge; xem docs/CI_SETUP.md. Build CI không thay cho kiểm thử UI.
 
 ## Hợp đồng UI
 
