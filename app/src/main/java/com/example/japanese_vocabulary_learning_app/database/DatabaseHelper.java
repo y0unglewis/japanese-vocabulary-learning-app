@@ -86,8 +86,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public ArrayList<Lesson> getLessonsByLevel(String level) {
         ArrayList<Lesson> lessons = new ArrayList<>();
         String selection = level == null ? null : "level = ?";
-        String[] args = level == null ? null : new String[]{level};
-        try (Cursor cursor = getReadableDatabase().query("lessons", null, selection, args,
+        String[] selectionArgs = level == null ? null : new String[]{level};
+        try (Cursor cursor = getReadableDatabase().query("lessons", null, selection, selectionArgs,
                 null, null, "level DESC, sort_order ASC")) {
             while (cursor.moveToNext()) {
                 lessons.add(readLesson(cursor));
@@ -104,24 +104,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public ArrayList<Vocabulary> getVocabularyByLesson(int lessonId) {
-        return queryVocabulary("WHERE v.lesson_id = ?", new String[]{String.valueOf(lessonId)});
+        return queryVocabulary("WHERE vocabulary.lesson_id = ?", new String[]{String.valueOf(lessonId)});
     }
 
     public ArrayList<Vocabulary> getVocabularyByLevel(String level) {
         if (level == null) return queryVocabulary("", null);
-        return queryVocabulary("WHERE l.level = ?", new String[]{level});
+        return queryVocabulary("WHERE lesson.level = ?", new String[]{level});
     }
 
-    public Vocabulary getVocabularyById(int id) {
-        ArrayList<Vocabulary> words = queryVocabulary("WHERE v.id = ?", new String[]{String.valueOf(id)});
+    public Vocabulary getVocabularyById(int vocabularyId) {
+        ArrayList<Vocabulary> words = queryVocabulary("WHERE vocabulary.id = ?", new String[]{String.valueOf(vocabularyId)});
         return words.isEmpty() ? null : words.get(0);
     }
 
-    private ArrayList<Vocabulary> queryVocabulary(String where, String[] args) {
+    private ArrayList<Vocabulary> queryVocabulary(String whereClause, String[] selectionArgs) {
         ArrayList<Vocabulary> words = new ArrayList<>();
-        String sql = "SELECT v.* FROM vocabulary v JOIN lessons l ON l.id = v.lesson_id "
-                + where + " ORDER BY l.level DESC, l.sort_order, v.id";
-        try (Cursor cursor = getReadableDatabase().rawQuery(sql, args)) {
+        String sql = "SELECT vocabulary.* FROM vocabulary JOIN lessons AS lesson ON lesson.id = vocabulary.lesson_id "
+                + whereClause + " ORDER BY lesson.level DESC, lesson.sort_order, vocabulary.id";
+        try (Cursor cursor = getReadableDatabase().rawQuery(sql, selectionArgs)) {
             while (cursor.moveToNext()) words.add(readVocabulary(cursor));
         }
         return words;
@@ -130,41 +130,41 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // Lọc theo cấp độ/bài, sau đó tìm trong danh sách đã chọn.
     // Chỉ bỏ dấu Latin để không làm mất dấu dakuten trong tiếng Nhật.
     public ArrayList<Vocabulary> searchVocabulary(String keyword, String level, Integer lessonId) {
-        ArrayList<Vocabulary> source;
+        ArrayList<Vocabulary> sourceVocabulary;
         if (lessonId != null) {
             Lesson lesson = getLessonById(lessonId);
             if (lesson == null || (level != null && !level.equals(lesson.getLevel()))) {
                 return new ArrayList<>();
             }
-            source = getVocabularyByLesson(lessonId);
+            sourceVocabulary = getVocabularyByLesson(lessonId);
         } else {
-            source = getVocabularyByLevel(level);
+            sourceVocabulary = getVocabularyByLevel(level);
         }
-        String query = normalize(keyword);
-        if (query.isEmpty()) return source;
-        ArrayList<Vocabulary> results = new ArrayList<>();
-        for (Vocabulary word : source) {
-            if (normalize(word.getJapanese()).contains(query)
-                    || normalize(word.getHiragana()).contains(query)
-                    || normalize(word.getMeaning()).contains(query)) {
-                results.add(word);
+        String normalizedKeyword = normalizeSearchText(keyword);
+        if (normalizedKeyword.isEmpty()) return sourceVocabulary;
+        ArrayList<Vocabulary> matchingVocabulary = new ArrayList<>();
+        for (Vocabulary word : sourceVocabulary) {
+            if (normalizeSearchText(word.getJapanese()).contains(normalizedKeyword)
+                    || normalizeSearchText(word.getHiragana()).contains(normalizedKeyword)
+                    || normalizeSearchText(word.getMeaning()).contains(normalizedKeyword)) {
+                matchingVocabulary.add(word);
             }
         }
-        return results;
+        return matchingVocabulary;
     }
 
-    private String normalize(String value) {
+    private String normalizeSearchText(String value) {
         if (value == null) return "";
-        String lower = value.trim().toLowerCase(Locale.ROOT).replace('đ', 'd');
-        String decomposed = Normalizer.normalize(lower, Normalizer.Form.NFD);
+        String lowercaseText = value.trim().toLowerCase(Locale.ROOT).replace('đ', 'd');
+        String decomposed = Normalizer.normalize(lowercaseText, Normalizer.Form.NFD);
         return Normalizer.normalize(decomposed.replaceAll("(?<=[a-z])\\p{M}+", ""),
                 Normalizer.Form.NFC);
     }
 
     public ArrayList<Vocabulary> getFavorites() {
         ArrayList<Vocabulary> words = new ArrayList<>();
-        String sql = "SELECT v.* FROM vocabulary v JOIN favorites f ON v.id = f.vocabulary_id "
-                + "ORDER BY f.created_at DESC, v.id";
+        String sql = "SELECT vocabulary.* FROM vocabulary JOIN favorites AS favorite ON vocabulary.id = favorite.vocabulary_id "
+                + "ORDER BY favorite.created_at DESC, vocabulary.id";
         try (Cursor cursor = getReadableDatabase().rawQuery(sql, null)) {
             while (cursor.moveToNext()) words.add(readVocabulary(cursor));
         }
@@ -182,9 +182,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         ContentValues values = new ContentValues();
         values.put("vocabulary_id", vocabularyId);
         values.put("created_at", System.currentTimeMillis());
-        long row = getWritableDatabase().insertWithOnConflict("favorites", null, values,
+        long insertedRowId = getWritableDatabase().insertWithOnConflict("favorites", null, values,
                 SQLiteDatabase.CONFLICT_IGNORE);
-        return row != -1 || isFavorite(vocabularyId);
+        return insertedRowId != -1 || isFavorite(vocabularyId);
     }
 
     public boolean removeFavorite(int vocabularyId) {
@@ -208,15 +208,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public ArrayList<LearningProgress> getLearningProgress() {
-        ArrayList<LearningProgress> results = new ArrayList<>();
+        ArrayList<LearningProgress> progressRecords = new ArrayList<>();
         try (Cursor cursor = getReadableDatabase().query("learning_progress", null,
                 null, null, null, null, "last_studied_at DESC")) {
             while (cursor.moveToNext()) {
-                results.add(new LearningProgress(number(cursor, "vocabulary_id"),
-                        string(cursor, "status"), longNumber(cursor, "last_studied_at")));
+                progressRecords.add(new LearningProgress(getIntFromCursor(cursor, "vocabulary_id"),
+                        getStringFromCursor(cursor, "status"), getLongFromCursor(cursor, "last_studied_at")));
             }
         }
-        return results;
+        return progressRecords;
     }
 
     public int getVocabularyCount() {
@@ -238,7 +238,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean saveQuizResult(QuizResult result) {
-        if (!validQuiz(result)) return false;
+        if (!isValidQuizResult(result)) return false;
         ContentValues values = new ContentValues();
         values.put("id", result.getId());
         values.put("level", result.getLevel());
@@ -248,15 +248,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("correct_count", result.getCorrectCount());
         values.put("finished_at", result.getFinishedAt());
 
-        long row = getWritableDatabase().insertWithOnConflict("quiz_history", null, values,
+        long insertedRowId = getWritableDatabase().insertWithOnConflict("quiz_history", null, values,
                 SQLiteDatabase.CONFLICT_IGNORE);
-        if (row != -1) return true;
+        if (insertedRowId != -1) return true;
         // Cùng ID và nội dung là lần lưu lại, không tạo thêm lịch sử.
-        QuizResult saved = getQuizResultById(result.getId());
-        return saved != null && sameQuiz(saved, result);
+        QuizResult savedResult = getQuizResultById(result.getId());
+        return savedResult != null && isSameQuizResult(savedResult, result);
     }
 
-    private boolean validQuiz(QuizResult result) {
+    private boolean isValidQuizResult(QuizResult result) {
         if (result == null || result.getId() == null || result.getId().trim().isEmpty()
                 || result.getFinishedAt() <= 0 || result.getTotalQuestions() <= 0
                 || result.getCorrectCount() < 0
@@ -274,58 +274,58 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result.getTotalQuestions() <= getVocabularyByLevel(level).size();
     }
 
-    private boolean sameQuiz(QuizResult a, QuizResult b) {
-        return a.getLevel().equals(b.getLevel())
-                && Objects.equals(a.getLessonId(), b.getLessonId())
-                && a.getTotalQuestions() == b.getTotalQuestions()
-                && a.getCorrectCount() == b.getCorrectCount()
-                && a.getFinishedAt() == b.getFinishedAt();
+    private boolean isSameQuizResult(QuizResult savedResult, QuizResult newResult) {
+        return savedResult.getLevel().equals(newResult.getLevel())
+                && Objects.equals(savedResult.getLessonId(), newResult.getLessonId())
+                && savedResult.getTotalQuestions() == newResult.getTotalQuestions()
+                && savedResult.getCorrectCount() == newResult.getCorrectCount()
+                && savedResult.getFinishedAt() == newResult.getFinishedAt();
     }
 
-    public QuizResult getQuizResultById(String id) {
+    public QuizResult getQuizResultById(String sessionId) {
         try (Cursor cursor = getReadableDatabase().query("quiz_history", null, "id = ?",
-                new String[]{id}, null, null, null)) {
+                new String[]{sessionId}, null, null, null)) {
             return cursor.moveToFirst() ? readQuiz(cursor) : null;
         }
     }
 
     public ArrayList<QuizResult> getQuizHistory() {
-        ArrayList<QuizResult> results = new ArrayList<>();
+        ArrayList<QuizResult> quizResults = new ArrayList<>();
         try (Cursor cursor = getReadableDatabase().query("quiz_history", null,
                 null, null, null, null, "finished_at DESC, id")) {
-            while (cursor.moveToNext()) results.add(readQuiz(cursor));
+            while (cursor.moveToNext()) quizResults.add(readQuiz(cursor));
         }
-        return results;
+        return quizResults;
     }
 
-    private Lesson readLesson(Cursor c) {
-        return new Lesson(number(c, "id"), string(c, "level"), string(c, "name"),
-                number(c, "sort_order"));
+    private Lesson readLesson(Cursor cursor) {
+        return new Lesson(getIntFromCursor(cursor, "id"), getStringFromCursor(cursor, "level"), getStringFromCursor(cursor, "name"),
+                getIntFromCursor(cursor, "sort_order"));
     }
 
-    private Vocabulary readVocabulary(Cursor c) {
-        return new Vocabulary(number(c, "id"), number(c, "lesson_id"),
-                string(c, "japanese"), string(c, "hiragana"), string(c, "meaning"),
-                string(c, "example"), string(c, "example_meaning"));
+    private Vocabulary readVocabulary(Cursor cursor) {
+        return new Vocabulary(getIntFromCursor(cursor, "id"), getIntFromCursor(cursor, "lesson_id"),
+                getStringFromCursor(cursor, "japanese"), getStringFromCursor(cursor, "hiragana"), getStringFromCursor(cursor, "meaning"),
+                getStringFromCursor(cursor, "example"), getStringFromCursor(cursor, "example_meaning"));
     }
 
-    private QuizResult readQuiz(Cursor c) {
-        int column = c.getColumnIndexOrThrow("lesson_id");
-        Integer lessonId = c.isNull(column) ? null : c.getInt(column);
-        return new QuizResult(string(c, "id"), string(c, "level"), lessonId,
-                number(c, "total_questions"), number(c, "correct_count"),
-                longNumber(c, "finished_at"));
+    private QuizResult readQuiz(Cursor cursor) {
+        int lessonIdColumnIndex = cursor.getColumnIndexOrThrow("lesson_id");
+        Integer lessonId = cursor.isNull(lessonIdColumnIndex) ? null : cursor.getInt(lessonIdColumnIndex);
+        return new QuizResult(getStringFromCursor(cursor, "id"), getStringFromCursor(cursor, "level"), lessonId,
+                getIntFromCursor(cursor, "total_questions"), getIntFromCursor(cursor, "correct_count"),
+                getLongFromCursor(cursor, "finished_at"));
     }
 
-    private int number(Cursor c, String column) {
-        return c.getInt(c.getColumnIndexOrThrow(column));
+    private int getIntFromCursor(Cursor cursor, String column) {
+        return cursor.getInt(cursor.getColumnIndexOrThrow(column));
     }
 
-    private long longNumber(Cursor c, String column) {
-        return c.getLong(c.getColumnIndexOrThrow(column));
+    private long getLongFromCursor(Cursor cursor, String column) {
+        return cursor.getLong(cursor.getColumnIndexOrThrow(column));
     }
 
-    private String string(Cursor c, String column) {
-        return c.getString(c.getColumnIndexOrThrow(column));
+    private String getStringFromCursor(Cursor cursor, String column) {
+        return cursor.getString(cursor.getColumnIndexOrThrow(column));
     }
 }

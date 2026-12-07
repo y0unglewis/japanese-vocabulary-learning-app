@@ -70,25 +70,25 @@ final class SampleVocabulary {
         addWord(db, 410, 4, "残念", "ざんねん", "đáng tiếc", "会えなくて残念です。", "Thật tiếc vì không thể gặp.");
     }
 
-    private static void addLesson(SQLiteDatabase db, int id, String level, String name, int order) {
+    private static void addLesson(SQLiteDatabase db, int lessonId, String level, String lessonName, int sortOrder) {
         ContentValues values = new ContentValues();
-        values.put("id", id);
+        values.put("id", lessonId);
         values.put("level", level);
-        values.put("name", name);
-        values.put("sort_order", order);
+        values.put("name", lessonName);
+        values.put("sort_order", sortOrder);
         db.insertOrThrow("lessons", null, values);
     }
 
-    private static void addWord(SQLiteDatabase db, int id, int lessonId, String japanese,
-                                String hiragana, String meaning, String example, String translation) {
+    private static void addWord(SQLiteDatabase db, int vocabularyId, int lessonId, String japanese,
+                                String hiragana, String meaning, String example, String exampleMeaning) {
         ContentValues values = new ContentValues();
-        values.put("id", id);
+        values.put("id", vocabularyId);
         values.put("lesson_id", lessonId);
         values.put("japanese", japanese);
         values.put("hiragana", hiragana);
         values.put("meaning", meaning);
         values.put("example", example);
-        values.put("example_meaning", translation);
+        values.put("example_meaning", exampleMeaning);
         db.insertOrThrow("vocabulary", null, values);
     }
 }
