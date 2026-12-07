@@ -1,9 +1,14 @@
-# CI Android — chuẩn bị sau Foundation
+# CI Android — Foundation
 
-Repo đang chỉ có tài liệu, chưa có Gradle wrapper/Android module. Không bật workflow build ngay để tránh check đỏ giả hoặc khóa PR.
+Foundation dùng AGP 8.7.3, Gradle Wrapper 8.9, JDK 17, compileSdk 35, minSdk 24, targetSdk 34. CI đã được cấu hình trên feature/project-foundation sau khi có source; không thay ruleset hoặc đặt required check trong lần này.
 
-T01/T02 (TV1): chốt AGP/Gradle wrapper, compileSdk/minSdk, JDK tương thích; kiểm tra build local bằng .\gradlew.bat :app:assembleDebug (Windows) hoặc ./gradlew :app:assembleDebug. Bổ sung .gitignore và đảm bảo wrapper có quyền thực thi trên Linux.
+## Local
+Windows: .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+Linux/macOS: ./gradlew :app:assembleDebug :app:testDebugUnitTest
 
-Sau khi project đã build được, thêm .github/workflows/android-build.yml theo mẫu GearHub, điều chỉnh đúng phiên bản thực tế: checkout, setup Java, Android SDK, Gradle wrapper, assembleDebug; chạy khi push feature/fix/develop và PR develop/main. Quyền Actions tối thiểu, không secrets nếu không cần. Không dùng skip để báo PASS giả. Có thể thêm unit tests khi phù hợp.
+Gradle Sync và cài Android SDK 35/build-tools 35.0.0 nếu thiếu. Test SQLite trên emulator: .\gradlew.bat :app:connectedDebugAndroidTest.
 
-Nhóm trưởng xác nhận workflow chạy xanh trên PR thật rồi mới xem xét đặt required status check trên ruleset. Hiện main/develop có ruleset PR + 1 approval, chặn force push/xóa; vẫn có admin bypass, không sử dụng để bỏ review. CI build không thay thế test emulator và screenshot. Chưa kích hoạt CI hoặc đổi ruleset trong lần cập nhật tài liệu này.
+## GitHub Actions
+.github/workflows/android-build.yml chạy khi push develop/feature/fix và PR develop/main hoặc nhánh foundation (stacked PR). Setup JDK/SDK, dùng wrapper, build APK và unit tests. Nếu có Android instrumented tests, chạy trên emulator API 30 x86_64; upload APK khi job thành công. Chỉ quyền contents: read; không dùng secrets, không có server backend.
+
+Không đánh dấu PASS nếu chưa có kết quả của đúng commit. Sau khi workflow chạy xanh trên PR thật, TV1 cân nhắc required check. UI vẫn cần mở trên emulator/thiết bị để review. Không bypass PR approval.
