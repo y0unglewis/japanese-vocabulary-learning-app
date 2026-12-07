@@ -27,6 +27,14 @@ startActivity(intent);
 - SharedPreferences chỉ cho settings/onboarding nhỏ, key dùng AppConstants; không tự tạo nhiều nguồn lưu cùng trạng thái. Không lưu mật khẩu plaintext.
 - Không hardcode danh sách học hoặc điểm; xử lý dữ liệu rỗng, index, số câu, lỗi đọc/lưu và tránh ghi nhận kết quả hai lần. Back quay về đúng màn; giữ trạng thái học khi cần, không clear task tùy tiện.
 
+### Quy tắc đặt tên (Naming conventions)
+
+- Dùng tiếng Anh có nghĩa, đặt theo mục đích/nghiệp vụ; biến và phương thức dùng camelCase, class PascalCase, hằng số UPPER_SNAKE_CASE. Resource Android mới dùng lower_snake_case.
+- Không đặt tên mơ hồ hoặc cho có như a, b, c, tmp, obj, data1, data2. Tên ngắn có ngữ cảnh rõ như id, db, sql, i/j trong vòng lặp đơn giản được phép; không kéo dài tên vô ích.
+- Hàm boolean ưu tiên is/has/can khi phù hợp; tên hàm thể hiện hành động. Ví dụ cursor, vocabularyId, selectedLesson, savedResult, isFavorite.
+- SQL JOIN dùng tên bảng đầy đủ hoặc bí danh có nghĩa (vocabulary, lesson, favorite); không dùng bí danh một ký tự như v, l, f.
+- Không đổi public API, key Intent, schema SQLite hoặc ID resource đã công bố nếu chưa thống nhất với TV1 và cập nhật đồng bộ các nơi sử dụng.
+
 ## 3. SQLite
 
 - Một DatabaseHelper kế thừa SQLiteOpenHelper, một schema/seed chung do TV1 quản lý. Module dùng API thống nhất, không tạo database riêng hoặc sửa DB_VERSION/schema khi chưa được duyệt.
@@ -51,6 +59,7 @@ startActivity(intent);
 
 - [ ] Đúng Issue, nhánh, phạm vi file, không mất code khác.
 - [ ] onCreate/hàm nhỏ, object Intent + AppConstants, dữ liệu SQLite chung.
+- [ ] Tên biến/hàm/resource và bí danh SQL rõ nghĩa, đúng quy ước naming.
 - [ ] git diff --check và staged diff sạch lỗi; không file bí mật hoặc xóa ngoài phạm vi.
 - [ ] Gradle Sync/build thực tế, thử emulator/thiết bị, nút/back và trường hợp rỗng/lỗi.
 - [ ] PR ghi Issue, người làm, file, screenshot, bước test, phần demo/chưa test.

@@ -11,37 +11,37 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 public final class NavigationHelper {
     private NavigationHelper() { }
 
-    public static void bind(Activity activity, int currentItem) {
-        BottomNavigationView navigation = activity.findViewById(R.id.bottomNav);
-        navigation.setSelectedItemId(currentItem);
-        navigation.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == currentItem) return true;
-            open(activity, id);
+    public static void bind(Activity activity, int currentMenuItemId) {
+        BottomNavigationView bottomNavigation = activity.findViewById(R.id.bottomNav);
+        bottomNavigation.setSelectedItemId(currentMenuItemId);
+        bottomNavigation.setOnItemSelectedListener(menuItem -> {
+            int menuItemId = menuItem.getItemId();
+            if (menuItemId == currentMenuItemId) return true;
+            openActivity(activity, menuItemId);
             // Giữ tab hiện tại; màn đích tự đánh dấu tab của mình.
             return false;
         });
     }
 
-    private static void open(Activity activity, int id) {
-        String destination = destinationName(id);
-        if (destination == null) return;
+    private static void openActivity(Activity activity, int menuItemId) {
+        String destinationActivityName = getDestinationActivityName(menuItemId);
+        if (destinationActivityName == null) return;
         Intent intent = new Intent();
-        intent.setClassName(activity, activity.getPackageName() + ".ui." + destination);
+        intent.setClassName(activity, activity.getPackageName() + ".ui." + destinationActivityName);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         try {
             activity.startActivity(intent);
-        } catch (ActivityNotFoundException e) {
+        } catch (ActivityNotFoundException exception) {
             Toast.makeText(activity, R.string.feature_not_ready, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private static String destinationName(int id) {
-        if (id == R.id.nav_home) return "HomeActivity";
-        if (id == R.id.nav_vocabulary) return "LevelSelectionActivity";
-        if (id == R.id.nav_flashcard) return "FlashcardDeckActivity";
-        if (id == R.id.nav_quiz) return "QuizSettingsActivity";
-        if (id == R.id.nav_progress) return "LearningProgressActivity";
+    private static String getDestinationActivityName(int menuItemId) {
+        if (menuItemId == R.id.nav_home) return "HomeActivity";
+        if (menuItemId == R.id.nav_vocabulary) return "LevelSelectionActivity";
+        if (menuItemId == R.id.nav_flashcard) return "FlashcardDeckActivity";
+        if (menuItemId == R.id.nav_quiz) return "QuizSettingsActivity";
+        if (menuItemId == R.id.nav_progress) return "LearningProgressActivity";
         return null;
     }
 }
