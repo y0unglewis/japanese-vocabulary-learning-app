@@ -1,28 +1,70 @@
-# SQLite — hợp đồng dữ liệu dự kiến
+# SQLite — hợp đồng dữ liệu v1 (Issue #4)
 
-Offline-first: database nằm trên từng thiết bị, không tự đồng bộ giữa các máy. Cả nhóm dùng cùng source và seed. TV1 chịu trách nhiệm schema, model, seed, API, migration; TV2/TV3 thống nhất nhu cầu trước khi code. Chưa có schema triển khai, tên bảng/cột dưới đây là đề xuất để chốt ở T03.
+App offline hoàn toàn; database kotoba.db trên từng thiết bị. Chỉ một DatabaseHelper, do TV1 quản lý. Schema và API dưới đây đã được đưa vào source nhánh feature/database; cần review với TV2/TV3 và nghiệm thu runtime trước khi tích hợp.
 
-## Bảng dự kiến
+## Schema
 
-| Bảng | Dữ liệu tối thiểu |
+| Bảng | Cột chính |
 | --- | --- |
-| lessons | ID ổn định, level N5/N4, tên, thứ tự |
-| vocabulary | ID ổn định, lesson_id, chữ Nhật/Kanji, cách đọc Hiragana, nghĩa Việt, ví dụ (nếu có) |
-| favorites | vocabulary_id duy nhất, thời điểm đánh dấu nếu cần |
-| learning_progress | vocabulary_id, trạng thái đã học/cần ôn, thời điểm học, số lần ôn nếu cần |
-| quiz_history | ID phiên, lesson/level, tổng câu, số đúng, thời điểm; chi tiết đáp án nếu cần xem lại lịch sử |
+| lessons | id INTEGER PK, level (N5/N4), name, sort_order, UNIQUE(level, sort_order) |
+| vocabulary | id INTEGER PK, lesson_id FK, japanese, hiragana, meaning, example, example_meaning; UNIQUE(lesson_id,japanese,hiragana) |
+| favorites | vocabulary_id PK/FK, created_at (ms) |
+| learning_progress | vocabulary_id PK/FK, status (learned/review), last_studied_at (ms) |
+| quiz_history | id TEXT PK (ID phiên), level, lesson_id FK nullable, total_questions > 0, correct_count 0..total, finished_at (ms) |
 
-Bảng chi tiết câu trả lời chỉ thêm nếu đã thống nhất nhu cầu và schema. Số lượng từ và nguồn dữ liệu chưa chốt; không dùng dữ liệu không rõ quyền sử dụng. Không hardcode catalog thứ hai.
+DB_VERSION = 1; foreign keys bật trong onConfigure; không có DROP/migration giả. Khi đổi schema TV1 phải viết migration bảo toàn dữ liệu và test nâng cấp. Không đóng singleton DatabaseHelper từ Activity; Cursor luôn đóng. SQLiteOpenHelper tạo/seed một lần; không commit .db.
 
-## Hợp đồng chức năng (tên API dự kiến, chưa triển khai)
+## Seed mẫu
 
-- TV1–TV2: truy vấn lessons/vocabulary theo cấp độ/bài; search/lọc; getVocabularyById; đọc/đặt trạng thái favorite theo ID.
-- TV2–TV3: ghi trạng thái từng từ sau Flashcard; thống kê distinct từ đã học/cần ôn, không tăng đếm chỉ vì mở màn hình.
-- TV3–TV1: lưu một kết quả Quiz khi hoàn thành, đọc history/thống kê; thống nhất cách lưu chi tiết nếu cần xem lại.
-- TV1–cả nhóm: model Vocabulary/Lesson Serializable nhỏ, ID thống nhất; AppConstants chứa Intent/Preference key. Không truyền danh sách lớn qua Intent.
+40 từ tự biên soạn, mỗi bài 10 từ. N5: bài 1 Sinh hoạt hằng ngày (101–110), bài 2 Đồ vật và nơi chốn (201–210); N4: bài 3 Học tập và công việc (301–310), bài 4 Hành động và cảm xúc (401–410). Phân cấp mang tính minh họa, không phải danh sách JLPT chính thức; ví dụ và bản dịch tự viết. Chưa phải bộ dữ liệu đầy đủ. Chưa xác nhận nguồn dữ liệu hoàn chỉnh; không sao chép tài liệu có bản quyền hoặc đổi ID đã dùng khi mở rộng.
 
-## An toàn và tính nhất quán
+## API dùng chung
 
-Một DatabaseHelper extends SQLiteOpenHelper. Selection arguments, đóng Cursor, truy vấn nặng ở background thread và cập nhật View ở main thread. Ràng buộc ID duy nhất/foreign key phù hợp; ghi nhiều bảng liên quan trong transaction khi cần. Không tạo database riêng, tự đổi DB_VERSION hoặc xóa dữ liệu. Migration phải bảo toàn dữ liệu; không seed trùng. Không commit file .db. SharedPreferences chỉ cho onboarding/settings nhỏ.
+Import database.DatabaseHelper, model.* và AppConstants từ package com.example.japanese_vocabulary_learning_app. Lấy instance: DatabaseHelper.getInstance(context). Truy vấn nặng/seed lần đầu chạy background; cập nhật View trên main thread. API đồng bộ để dễ học; caller chịu trách nhiệm xử lý lỗi SQLite và empty state.
 
-Progress phải tính từ dữ liệu thật, không chia cho 0, quiz không vượt số từ/câu hợp lệ; chống lưu kết quả trùng khi mở lại/xoay màn. Favorites, Quiz và Flashcard lấy chung vocabulary ID. Schema, cột, API, nguồn seed và quy ước thống kê phải chốt trước khi module bắt đầu code.
+| API | Trả về / quy ước |
+| --- | --- |
+| getLessonsByLevel(String level) | ArrayList<Lesson>; null = tất cả |
+| getLessonById(int id) | Lesson hoặc null |
+| getVocabularyByLesson(int id) | ArrayList<Vocabulary> |
+| getVocabularyByLevel(String level) | ArrayList<Vocabulary>; null = tất cả |
+| getVocabularyById(int id) | Vocabulary hoặc null |
+| searchVocabulary(String keyword, String level, Integer lessonId) | ArrayList<Vocabulary>; null filter = tất cả; tìm chữ Nhật, Hiragana, nghĩa Việt không phân biệt dấu Latin |
+| getFavorites() | ArrayList<Vocabulary>, mới nhất trước |
+| isFavorite(int id), addFavorite(int id), removeFavorite(int id) | boolean, add/remove idempotent |
+| saveLearningProgress(int id, String status) | boolean; AppConstants.STATUS_LEARNED / STATUS_REVIEW |
+| getLearningProgress() | ArrayList<LearningProgress>; mỗi từ tối đa một dòng |
+| getVocabularyCount(), getLearnedCount(), getReviewCount() | int; đếm từ khác nhau, chưa học = tổng - learned - review |
+| saveQuizResult(QuizResult result) | boolean; lưu cùng ID+nội dung trả true và không thêm dòng; cùng ID nội dung khác trả false |
+| getQuizResultById(String id) | QuizResult hoặc null |
+| getQuizHistory() | ArrayList<QuizResult>, mới nhất trước |
+
+Vocabulary/Lesson/QuizResult implements Serializable. Getter của Vocabulary: getId, getLessonId, getJapanese, getHiragana, getMeaning, getExample, getExampleMeaning. Lesson: getId/getLevel/getName/getSortOrder. QuizResult: getId/getLevel/getLessonId/getTotalQuestions/getCorrectCount/getFinishedAt/getScorePercent. LearningProgress: getVocabularyId/getStatus/getLastStudiedAt.
+
+## TV2 — Vocabulary / Flashcard
+
+Dùng cùng vocabulary ID với Favorites. Khi mở Detail truyền nguyên object:
+
+```java
+Intent intent = new Intent(this, VocabularyDetailActivity.class);
+intent.putExtra(AppConstants.EXTRA_VOCABULARY, vocabulary);
+startActivity(intent);
+```
+
+Màn nhận kiểm tra kiểu/null; trạng thái favorite luôn đọc lại từ SQLite. Khi học thẻ, chỉ gọi saveLearningProgress khi người dùng chọn trạng thái, không gọi chỉ vì mở màn hình. learned và review loại trừ nhau; quiz không tự ghi đè trạng thái từ. Chưa có SRS; không tự tạo database thứ hai.
+
+## TV3 — Quiz / History / Progress
+
+Chọn bài hoặc cả level, dùng getVocabularyByLesson/getVocabularyByLevel. Tạo câu hỏi/đáp án từ các từ có thật; giới hạn số câu không vượt số từ; tránh đáp án trùng. UUID.randomUUID().toString() tạo một ID phiên khi bắt đầu, giữ trong savedInstanceState. Chốt finishedAt một lần khi hoàn thành. lessonId null = cả cấp độ. Ví dụ:
+
+```java
+QuizResult result = new QuizResult(sessionId, level, lessonId,
+        totalQuestions, correctCount, finishedAt);
+boolean saved = db.saveQuizResult(result);
+```
+
+Truyền QuizResult qua AppConstants.EXTRA_QUIZ_RESULT. Xem lại câu sai trong phiên Quiz do TV3 xử lý; v1 chỉ lưu tổng kết lịch sử, chưa lưu từng đáp án. Nếu muốn xem lại câu sai từ lịch sử, thống nhất schema với TV1 trước. Progress đọc các bộ đếm và history, không hardcode số liệu. Không chia cho 0.
+
+## Kiểm thử
+
+DatabaseHelperTest sử dụng SQLite in-memory riêng: seed, search, favorite, progress, quiz idempotency/validation. QuizResultTest kiểm tra tính phần trăm. Chạy `./gradlew :app:testDebugUnitTest`, `./gradlew :app:connectedDebugAndroidTest` trên emulator. Thêm test thực tế tắt/mở app để xác nhận lưu file. Migration chưa có phiên bản thứ hai nên chưa nghiệm thu nâng cấp. Không đánh dấu PASS nếu chưa chạy.
