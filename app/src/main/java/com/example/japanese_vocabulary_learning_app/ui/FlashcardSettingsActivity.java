@@ -43,6 +43,13 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_flashcard_settings);
         readIntentExtras();
         initViews();
+        if (savedInstanceState == null) {
+            android.content.SharedPreferences preferences = getSharedPreferences(AppConstants.PREF_SETTINGS, MODE_PRIVATE);
+            toggleOrder.check(preferences.getBoolean(AppConstants.KEY_DEFAULT_SHUFFLE, false)
+                    ? R.id.btnOrderShuffle : R.id.btnOrderNormal);
+            toggleFront.check(preferences.getBoolean(AppConstants.KEY_DEFAULT_FRONT_MEANING, false)
+                    ? R.id.btnFrontMeaning : R.id.btnFrontKanji);
+        }
         setupListeners();
         loadData();
     }
