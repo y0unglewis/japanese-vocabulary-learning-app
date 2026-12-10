@@ -23,4 +23,7 @@ public final class AppConstants {
 
     public static final String EXTRA_ONBOARDING_REPLAY = "extra_onboarding_replay";
     public static final String STATE_ONBOARDING_PAGE = "state_onboarding_page";
+
+    public static final String KEY_DEFAULT_FRONT_MEANING = "default_front_meaning";
+    public static final String KEY_DEFAULT_SHUFFLE = "default_shuffle";
 }
