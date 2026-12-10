@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/kotoba_background">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/onboarding_splash" android:scaleType="centerCrop" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_gravity="center" android:padding="24dp" android:translationY="-32dp">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/app_title_japanese" android:textSize="50sp" android:textColor="@color/kotoba_text" android:textStyle="bold" android:gravity="center" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/app_subtitle" android:textSize="16sp" android:textColor="@color/kotoba_text" android:gravity="center" android:layout_marginTop="8dp" />
+    </LinearLayout>
+</FrameLayout>

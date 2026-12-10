@@ -6,7 +6,9 @@
         android:icon="@drawable/ic_app"
         android:supportsRtl="true"
         android:theme="@style/Theme.Kotoba">
-        <activity android:name=".ui.HomeActivity" android:exported="true">
+        <activity android:name=".ui.HomeActivity" android:exported="false" />
+        <activity android:name=".ui.OnboardingActivity" android:exported="false" />
+        <activity android:name=".ui.SplashActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

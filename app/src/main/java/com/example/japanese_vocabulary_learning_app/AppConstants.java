@@ -20,4 +20,7 @@ public final class AppConstants {
     public static final String EXTRA_LIMIT = "extra_flashcard_limit";
     public static final String EXTRA_FRONT_MEANING = "extra_flashcard_front_meaning";
     public static final String EXTRA_REVIEW_ONLY = "extra_flashcard_review_only";
+
+    public static final String EXTRA_ONBOARDING_REPLAY = "extra_onboarding_replay";
+    public static final String STATE_ONBOARDING_PAGE = "state_onboarding_page";
 }
