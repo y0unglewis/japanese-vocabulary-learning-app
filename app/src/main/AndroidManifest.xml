@@ -12,5 +12,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Vocabulary -->
+        <activity android:name=".ui.LevelSelectionActivity"
+            android:exported="false" />
+        <activity android:name=".ui.LessonListActivity"
+            android:exported="false" />
+        <activity android:name=".ui.VocabularyListActivity"
+            android:exported="false" />
+        <activity android:name=".ui.VocabularyDetailActivity"
+            android:exported="false" />
     </application>
 </manifest>
