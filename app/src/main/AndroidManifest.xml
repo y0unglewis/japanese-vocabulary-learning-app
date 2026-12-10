@@ -31,5 +31,6 @@
             android:exported="false" />
         <activity android:name=".ui.VocabularyDetailActivity"
             android:exported="false" />
+        <activity android:name=".ui.FavoritesActivity" android:exported="false" />
     </application>
 </manifest>

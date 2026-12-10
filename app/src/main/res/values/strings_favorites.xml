@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="favorites_back_label">Quay lại</string>
+    <string name="favorites_title">Từ yêu thích</string>
+    <string name="favorites_count">%1$d từ đã lưu</string>
+    <string name="favorites_empty_title">Chưa có từ yêu thích</string>
+    <string name="favorites_empty_desc">Lưu những từ bạn muốn ôn lại bằng biểu tượng đánh dấu trong danh sách từ vựng.</string>
+    <string name="favorites_browse">Khám phá từ vựng</string>
+    <string name="favorites_remove">Bỏ yêu thích</string>
+    <string name="favorites_loading">Đang tải từ yêu thích…</string>
+    <string name="favorites_error">Không đọc được danh sách. Nhấn Thử lại.</string>
+    <string name="favorites_remove_error">Không thể bỏ yêu thích. Vui lòng thử lại.</string>
+    <string name="favorites_retry">Thử lại</string>
+</resources>
