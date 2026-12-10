@@ -13,6 +13,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Flashcard -->
+        <activity android:name=".ui.FlashcardDeckActivity"
+            android:exported="false" />
+        <activity android:name=".ui.FlashcardSettingsActivity"
+            android:exported="false" />
+        <activity android:name=".ui.FlashcardStudyActivity"
+            android:exported="false" />
         <!-- Vocabulary -->
         <activity android:name=".ui.LevelSelectionActivity"
             android:exported="false" />
