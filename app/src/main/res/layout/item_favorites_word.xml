@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='utf-8'?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" style="@style/Widget.Kotoba.Card" app:cardElevation="0dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:minHeight="104dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="12dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:layout_weight="1" android:gravity="center_vertical">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/favorites_word_japanese" android:textSize="23sp" android:textColor="@color/kotoba_text" android:textStyle="bold" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/favorites_word_hiragana" android:textSize="13sp" android:textColor="@color/kotoba_text_secondary" android:layout_marginTop="2dp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/favorites_word_meaning" android:textSize="14sp" android:textColor="@color/kotoba_text" android:layout_marginTop="2dp" />
+        </LinearLayout>
+        <ImageButton android:id="@+id/favorites_remove" android:layout_width="48dp" android:layout_height="48dp" android:padding="11dp" android:src="@drawable/favorites_icon_saved" android:scaleType="fitCenter" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/favorites_remove" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
