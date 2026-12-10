@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vocab_level_title">Chọn cấp độ</string>
+    <string name="vocab_level_subtitle">Chọn cấp độ JLPT để bắt đầu học từ vựng.</string>
+    <string name="vocab_level_name_format">JLPT %1$s</string>
+    <string name="vocab_level_desc_n5">Sơ cấp</string>
+    <string name="vocab_level_desc_n4">Sơ trung cấp</string>
+    <string name="vocab_level_desc_default">Cấp độ JLPT</string>
+    <string name="vocab_level_meta_format">%1$d bài · %2$d từ</string>
+    <string name="vocab_lesson_title_format">Bài học %1$s</string>
+    <string name="vocab_lesson_subtitle">Chọn bài học hoặc xem toàn bộ từ vựng của cấp độ.</string>
+    <string name="vocab_lesson_all_title_format">Tất cả từ %1$s</string>
+    <string name="vocab_lesson_all_meta_format">%1$d từ · %2$d bài</string>
+    <string name="vocab_lesson_number_format">Bài %1$d</string>
+    <string name="vocab_word_count_format">%1$d từ</string>
+    <string name="vocab_list_title_default">Từ vựng</string>
+    <string name="vocab_list_title_lesson_format">%1$s · Bài %2$d</string>
+    <string name="vocab_list_title_level_format">Từ vựng %1$s</string>
+    <string name="vocab_search_hint">Tìm Kanji, Hiragana hoặc nghĩa Việt</string>
+    <string name="vocab_filter_all">Tất cả</string>
+    <string name="vocab_empty_levels">Chưa có dữ liệu cấp độ.</string>
+    <string name="vocab_empty_lessons">Chưa có bài học cho cấp độ này.</string>
+    <string name="vocab_empty_words">Không tìm thấy từ vựng phù hợp.</string>
+    <string name="vocab_detail_title">Chi tiết từ vựng</string>
+    <string name="vocab_detail_word_label">Từ vựng</string>
+    <string name="vocab_detail_meaning_label">NGHĨA TIẾNG VIỆT</string>
+    <string name="vocab_detail_example_label">VÍ DỤ</string>
+    <string name="vocab_detail_flashcard_cta">Học bằng Flashcard</string>
+    <string name="vocab_error_load">Không thể tải dữ liệu từ vựng.</string>
+    <string name="vocab_error_missing">Không tìm thấy thông tin từ vựng.</string>
+    <string name="vocab_error_favorite">Không thể cập nhật trạng thái yêu thích.</string>
+    <string name="vocab_cd_back">Quay lại</string>
+    <string name="vocab_cd_favorite_add">Thêm vào yêu thích</string>
+    <string name="vocab_cd_favorite_remove">Bỏ khỏi yêu thích</string>
+</resources>
