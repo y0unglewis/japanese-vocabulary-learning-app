@@ -33,11 +33,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class FlashcardStudyActivity extends AppCompatActivity {
-
-    public static final String EXTRA_SHUFFLE = "extra_flashcard_shuffle";
-    public static final String EXTRA_LIMIT = "extra_flashcard_limit";
-    public static final String EXTRA_FRONT_MEANING = "extra_flashcard_front_meaning";
-    public static final String EXTRA_REVIEW_ONLY = "extra_flashcard_review_only";
     public static final int LIMIT_ALL = 0;
 
     private static final String STATE_DECK_IDS = "state_deck_ids";
@@ -132,10 +127,10 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if ((selectedLevel == null || selectedLevel.trim().isEmpty()) && selectedLesson != null) {
             selectedLevel = selectedLesson.getLevel();
         }
-        shuffleEnabled = getIntent().getBooleanExtra(EXTRA_SHUFFLE, true);
-        cardLimit = getIntent().getIntExtra(EXTRA_LIMIT, LIMIT_ALL);
-        frontMeaning = getIntent().getBooleanExtra(EXTRA_FRONT_MEANING, false);
-        reviewOnly = getIntent().getBooleanExtra(EXTRA_REVIEW_ONLY, false);
+        shuffleEnabled = getIntent().getBooleanExtra(AppConstants.EXTRA_SHUFFLE, true);
+        cardLimit = getIntent().getIntExtra(AppConstants.EXTRA_LIMIT, LIMIT_ALL);
+        frontMeaning = getIntent().getBooleanExtra(AppConstants.EXTRA_FRONT_MEANING, false);
+        reviewOnly = getIntent().getBooleanExtra(AppConstants.EXTRA_REVIEW_ONLY, false);
         if (selectedLesson != null) {
             deckTitle = getString(
                     R.string.flashcard_deck_lesson_title_format,

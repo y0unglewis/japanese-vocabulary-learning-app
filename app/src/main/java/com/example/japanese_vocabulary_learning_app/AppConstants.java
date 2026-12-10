@@ -15,4 +15,9 @@ public final class AppConstants {
     public static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
     public static final String STATUS_LEARNED = "learned";
     public static final String STATUS_REVIEW = "review";
+
+    public static final String EXTRA_SHUFFLE = "extra_flashcard_shuffle";
+    public static final String EXTRA_LIMIT = "extra_flashcard_limit";
+    public static final String EXTRA_FRONT_MEANING = "extra_flashcard_front_meaning";
+    public static final String EXTRA_REVIEW_ONLY = "extra_flashcard_review_only";
 }

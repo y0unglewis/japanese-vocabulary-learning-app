@@ -130,10 +130,10 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
         if (selectedLesson != null) {
             intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
         }
-        intent.putExtra(FlashcardStudyActivity.EXTRA_SHUFFLE, shuffle);
-        intent.putExtra(FlashcardStudyActivity.EXTRA_LIMIT, limit);
-        intent.putExtra(FlashcardStudyActivity.EXTRA_FRONT_MEANING, frontMeaning);
-        intent.putExtra(FlashcardStudyActivity.EXTRA_REVIEW_ONLY, reviewOnly);
+        intent.putExtra(AppConstants.EXTRA_SHUFFLE, shuffle);
+        intent.putExtra(AppConstants.EXTRA_LIMIT, limit);
+        intent.putExtra(AppConstants.EXTRA_FRONT_MEANING, frontMeaning);
+        intent.putExtra(AppConstants.EXTRA_REVIEW_ONLY, reviewOnly);
         startActivity(intent);
     }
 
