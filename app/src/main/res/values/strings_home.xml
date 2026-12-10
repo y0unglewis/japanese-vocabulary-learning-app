@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_summary">Tiến độ học tập</string>
+    <string name="home_learned">Đã học</string>
+    <string name="home_review">Cần ôn</string>
+    <string name="home_total">Tổng từ</string>
+    <string name="home_count_unavailable">—</string>
+    <string name="home_start">Bắt đầu học</string>
+    <string name="home_favorites">Từ yêu thích</string>
+    <string name="home_settings">Cài đặt</string>
+    <string name="home_vocabulary_description">Học theo cấp độ và bài</string>
+    <string name="home_flashcard_description">Ghi nhớ và ôn tập</string>
+    <string name="home_quiz_description">Kiểm tra kiến thức</string>
+    <string name="home_progress_description">Xem kết quả học tập</string>
+    <string name="home_error_retry">Không tải được tiến độ. Chạm để thử lại.</string>
+</resources>
