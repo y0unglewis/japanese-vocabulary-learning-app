@@ -10,61 +10,379 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:fillViewport="true">
-
+        android:fillViewport="true"
+        android:clipToPadding="false">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:gravity="center"
-            android:padding="@dimen/space_large">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_title_japanese"
-                android:textAppearance="@style/TextAppearance.Kotoba.Japanese"
-                android:textColor="@color/kotoba_primary_dark"
-                android:textStyle="bold" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_small"
-                android:text="@string/app_subtitle"
-                android:textAppearance="@style/TextAppearance.Kotoba.Body" />
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Kotoba.Card"
+            android:paddingTop="@dimen/space_large"
+            android:paddingBottom="@dimen/space_large">
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_large">
-
+                android:minHeight="48dp"
+                android:layout_marginStart="@dimen/space_large"
+                android:layout_marginEnd="@dimen/space_large"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
                 <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_title_japanese"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/kotoba_primary_dark" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_subtitle"
+                        android:textSize="11sp"
+                        android:textColor="@color/kotoba_text_secondary" />
+                </LinearLayout>
+                <ImageButton
+                    android:id="@+id/home_favorites"
+                    style="@style/Widget.Kotoba.HomeQuickAction"
+                    android:contentDescription="@string/home_favorites"
+                    android:src="@drawable/home_icon_favorite" />
+                <ImageButton
+                    android:id="@+id/home_settings"
+                    style="@style/Widget.Kotoba.HomeQuickAction"
+                    android:layout_marginStart="@dimen/space_small"
+                    android:contentDescription="@string/home_settings"
+                    android:src="@drawable/home_icon_settings" />
+            </LinearLayout>
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="132dp"
+                android:layout_marginTop="@dimen/space_small"
+                android:src="@drawable/home_fuji"
+                android:scaleType="centerCrop"
+                android:importantForAccessibility="no"
+                android:contentDescription="@null" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/space_large"
+                android:layout_marginEnd="@dimen/space_large"
+                android:layout_marginTop="@dimen/space_medium"
+                android:orientation="vertical">
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/Widget.Kotoba.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_large">
-                    <TextView
+                    app:cardElevation="0dp">
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/foundation_title"
-                        android:textAppearance="@style/TextAppearance.Kotoba.Title" />
-                    <TextView
+                        android:minHeight="109dp"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_summary"
+                            android:textAppearance="@style/TextAppearance.Kotoba.HomeTitle" />
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="9dp"
+                            android:orientation="horizontal">
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/home_learned_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/home_count_unavailable"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/kotoba_primary_dark" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:text="@string/home_learned"
+                                    android:textSize="11sp"
+                                    android:textColor="@color/kotoba_text_secondary" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/home_review_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/home_count_unavailable"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/kotoba_primary_dark" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:text="@string/home_review"
+                                    android:textSize="11sp"
+                                    android:textColor="@color/kotoba_text_secondary" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/home_vocabulary_count"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/home_count_unavailable"
+                                    android:textSize="22sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/kotoba_primary_dark" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:text="@string/home_total"
+                                    android:textSize="11sp"
+                                    android:textColor="@color/kotoba_text_secondary" />
+                            </LinearLayout>
+                        </LinearLayout>
+                        <TextView
+                            android:id="@+id/home_load_error"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:gravity="center_vertical"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackground"
+                            android:text="@string/home_error_retry"
+                            android:textSize="12sp"
+                            android:textColor="@color/kotoba_error"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/home_start"
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/kotoba_text" />
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/home_vocabulary"
+                    style="@style/Widget.Kotoba.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp">
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_small"
-                        android:text="@string/foundation_description"
-                        android:textAppearance="@style/TextAppearance.Kotoba.Body" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        android:minHeight="62dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="6dp"
+                            android:background="@drawable/home_icon_background"
+                            android:src="@drawable/home_icon_book"
+                            android:scaleType="fitCenter"
+                            android:importantForAccessibility="no"
+                            android:contentDescription="@null" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/nav_vocabulary"
+                                android:textAppearance="@style/TextAppearance.Kotoba.HomeTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/home_vocabulary_description"
+                                android:textSize="11sp"
+                                android:textColor="@color/kotoba_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/home_flashcard"
+                    style="@style/Widget.Kotoba.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="62dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="6dp"
+                            android:background="@drawable/home_icon_background"
+                            android:src="@drawable/home_icon_flash"
+                            android:scaleType="fitCenter"
+                            android:importantForAccessibility="no"
+                            android:contentDescription="@null" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/nav_flashcard"
+                                android:textAppearance="@style/TextAppearance.Kotoba.HomeTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/home_flashcard_description"
+                                android:textSize="11sp"
+                                android:textColor="@color/kotoba_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/home_quiz"
+                    style="@style/Widget.Kotoba.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="62dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="6dp"
+                            android:background="@drawable/home_icon_background"
+                            android:src="@drawable/home_icon_quiz"
+                            android:scaleType="fitCenter"
+                            android:importantForAccessibility="no"
+                            android:contentDescription="@null" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/nav_quiz"
+                                android:textAppearance="@style/TextAppearance.Kotoba.HomeTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/home_quiz_description"
+                                android:textSize="11sp"
+                                android:textColor="@color/kotoba_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/home_progress"
+                    style="@style/Widget.Kotoba.Card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="62dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="10dp">
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="6dp"
+                            android:background="@drawable/home_icon_background"
+                            android:src="@drawable/home_icon_progress"
+                            android:scaleType="fitCenter"
+                            android:importantForAccessibility="no"
+                            android:contentDescription="@null" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="12dp"
+                            android:orientation="vertical">
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/nav_progress"
+                                android:textAppearance="@style/TextAppearance.Kotoba.HomeTitle" />
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/home_progress_description"
+                                android:textSize="11sp"
+                                android:textColor="@color/kotoba_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
-
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:minHeight="76dp"
         android:background="@color/kotoba_surface"
-        app:itemIconTint="@color/nav_item_tint"
+        app:itemIconSize="24dp"
+        app:itemTextAppearanceActive="@style/TextAppearance.Kotoba.HomeNavActive"
+        app:itemTextAppearanceInactive="@style/TextAppearance.Kotoba.HomeNavInactive"
         app:itemTextColor="@color/nav_item_tint"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/main_navigation" />
