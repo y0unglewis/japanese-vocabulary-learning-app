@@ -15,6 +15,7 @@ import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.JapaneseTtsHelper;
 import com.google.android.material.button.MaterialButton;
 
 import java.io.Serializable;
@@ -25,6 +26,7 @@ public class VocabularyDetailActivity extends AppCompatActivity {
 
     private ImageButton btnBack;
     private ImageButton btnFavorite;
+    private ImageButton btnSpeak;
     private TextView tvJapanese;
     private TextView tvHiragana;
     private TextView tvMeaning;
@@ -34,6 +36,7 @@ public class VocabularyDetailActivity extends AppCompatActivity {
     private MaterialButton btnLearnFlashcard;
 
     private DatabaseHelper databaseHelper;
+    private JapaneseTtsHelper ttsHelper;
     private Vocabulary vocabulary;
     private boolean isFavorite;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -72,8 +75,10 @@ public class VocabularyDetailActivity extends AppCompatActivity {
 
     private void initViews() {
         databaseHelper = DatabaseHelper.getInstance(this);
+        ttsHelper = new JapaneseTtsHelper(this, this::showTtsFeedback);
         btnBack = findViewById(R.id.btnBack);
         btnFavorite = findViewById(R.id.btnFavorite);
+        btnSpeak = findViewById(R.id.btnSpeak);
         tvJapanese = findViewById(R.id.tvJapanese);
         tvHiragana = findViewById(R.id.tvHiragana);
         tvMeaning = findViewById(R.id.tvMeaning);
@@ -86,6 +91,7 @@ public class VocabularyDetailActivity extends AppCompatActivity {
     private void setupListeners() {
         btnBack.setOnClickListener(view -> finish());
         btnFavorite.setOnClickListener(view -> toggleFavorite());
+        btnSpeak.setOnClickListener(view -> ttsHelper.speak(vocabulary));
         btnLearnFlashcard.setOnClickListener(view -> openFlashcardDeck());
     }
 
@@ -93,6 +99,8 @@ public class VocabularyDetailActivity extends AppCompatActivity {
         tvJapanese.setText(vocabulary.getJapanese());
         tvHiragana.setText(vocabulary.getHiragana());
         tvMeaning.setText(vocabulary.getMeaning());
+        boolean canSpeak = !JapaneseTtsHelper.resolveSpokenText(vocabulary).isEmpty();
+        btnSpeak.setVisibility(canSpeak ? View.VISIBLE : View.GONE);
 
         String example = vocabulary.getExample();
         String exampleMeaning = vocabulary.getExampleMeaning();
@@ -162,9 +170,35 @@ public class VocabularyDetailActivity extends AppCompatActivity {
         }
     }
 
+    private void showTtsFeedback(int messageResId) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        Toast.makeText(this, messageResId, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (ttsHelper != null) {
+            ttsHelper.stop();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (ttsHelper != null) {
+            ttsHelper.stop();
+        }
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (ttsHelper != null) {
+            ttsHelper.release();
+        }
         executor.shutdownNow();
     }
 }
