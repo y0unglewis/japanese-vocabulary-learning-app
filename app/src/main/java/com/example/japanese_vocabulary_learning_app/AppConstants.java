@@ -26,4 +26,6 @@ public final class AppConstants {
 
     public static final String KEY_DEFAULT_FRONT_MEANING = "default_front_meaning";
     public static final String KEY_DEFAULT_SHUFFLE = "default_shuffle";
+    public static final String KEY_DAILY_GOAL = "daily_goal";
+    public static final int DEFAULT_DAILY_GOAL = 10;
 }

@@ -1,6 +1,6 @@
-# SQLite — hợp đồng dữ liệu v1 (Issue #4)
+# SQLite — hợp đồng dữ liệu v2 (Issue #4, #25)
 
-App offline hoàn toàn; database kotoba.db trên từng thiết bị. Chỉ một DatabaseHelper, do TV1 quản lý. Schema và API dưới đây đã được đưa vào source nhánh feature/database; cần review với TV2/TV3 và nghiệm thu runtime trước khi tích hợp.
+App offline hoàn toàn; database kotoba.db trên từng thiết bị. Chỉ một DatabaseHelper, do TV1 quản lý. Schema và API v2 mở rộng nhật ký học dùng chung cho Daily Goal và Streak; giữ nguyên API v1.
 
 ## Schema
 
@@ -11,8 +11,9 @@ App offline hoàn toàn; database kotoba.db trên từng thiết bị. Chỉ m�
 | favorites | vocabulary_id PK/FK, created_at (ms) |
 | learning_progress | vocabulary_id PK/FK, status (learned/review), last_studied_at (ms) |
 | quiz_history | id TEXT PK (ID phiên), level, lesson_id FK nullable, total_questions > 0, correct_count 0..total, finished_at (ms) |
+| daily_study_log | vocabulary_id FK, study_date TEXT (YYYY-MM-DD địa phương), studied_at (ms), PK(vocabulary_id, study_date) |
 
-DB_VERSION = 1; foreign keys bật trong onConfigure; không có DROP/migration giả. Khi đổi schema TV1 phải viết migration bảo toàn dữ liệu và test nâng cấp. Không đóng singleton DatabaseHelper từ Activity; Cursor luôn đóng. SQLiteOpenHelper tạo/seed một lần; không commit .db.
+DB_VERSION = 2; foreign keys bật trong onConfigure. Migration v1 → v2 chỉ thêm bảng daily_study_log và index theo study_date; không DROP, seed lại, hoặc suy diễn ngày học v1. Khi đổi schema TV1 phải viết migration bảo toàn dữ liệu và test nâng cấp. Không đóng singleton DatabaseHelper từ Activity; Cursor luôn đóng. SQLiteOpenHelper tạo/seed một lần; không commit .db.
 
 ## Seed mẫu
 
@@ -33,6 +34,9 @@ Import database.DatabaseHelper, model.* và AppConstants từ package com.exampl
 | getFavorites() | ArrayList<Vocabulary>, mới nhất trước |
 | isFavorite(int id), addFavorite(int id), removeFavorite(int id) | boolean, add/remove idempotent |
 | saveLearningProgress(int id, String status) | boolean; AppConstants.STATUS_LEARNED / STATUS_REVIEW |
+| getDailyStudiedCount(String studyDate) | int; số ID từ khác nhau đã học hợp lệ trong ngày |
+| getStudyDates() | ArrayList<String>; ngày khác nhau theo thứ tự tăng dần |
+| getStudyDatesBetween(String startDate, String endDate) | ArrayList<String>; mốc đầu/cuối đều bao gồm |
 | getLearningProgress() | ArrayList<LearningProgress>; mỗi từ tối đa một dòng |
 | getVocabularyCount(), getLearnedCount(), getReviewCount() | int; đếm từ khác nhau, chưa học = tổng - learned - review |
 | saveQuizResult(QuizResult result) | boolean; lưu cùng ID+nội dung trả true và không thêm dòng; cùng ID nội dung khác trả false |
@@ -53,6 +57,15 @@ startActivity(intent);
 
 Màn nhận kiểm tra kiểu/null; trạng thái favorite luôn đọc lại từ SQLite. Khi học thẻ, chỉ gọi saveLearningProgress khi người dùng chọn trạng thái, không gọi chỉ vì mở màn hình. learned và review loại trừ nhau; quiz không tự ghi đè trạng thái từ. Chưa có SRS; không tự tạo database thứ hai.
 
+## Nhật ký học ngày — TV1/TV2/TV3 (#25, #29)
+
+- Dùng `StudyDate.today()` để lấy ngày hiện tại theo múi giờ thiết bị; khóa ngày được ghi tại thời điểm lưu học, không đổi ngược theo múi giờ mới.
+- `saveLearningProgress(id, status)` tiếp tục là điểm ghi duy nhất cho Flashcard. Cả learned và review hợp lệ đều tính một từ/ngày. Transaction lưu tiến độ và nhật ký cùng nhau; lỗi thì rollback. Lần học lặp cập nhật tiến độ tổng nhưng không tạo dòng nhật ký trùng.
+- Không tính khi mở Home, Detail, thêm Favorites hoặc lưu Quiz. Tiến độ v1 vẫn giữ riêng, ngày trước migration không thể phục hồi nên nhật ký bắt đầu rỗng.
+- TV2 cần chỉ báo thành công/đổi thẻ sau khi API trả true và không hủy lần ghi hợp lệ đang chờ khi rời Activity; phối hợp với TV1 nếu cần sửa luồng hiện tại.
+- Daily Goal dùng SharedPreferences hiện có với `AppConstants.KEY_DAILY_GOAL`, mặc định 10; chỉ nhận 10/20/30. Home giữ số thực kể cả vượt mục tiêu, thanh tiến độ tối đa 100%.
+- TV3 đọc `getStudyDates()` cho streak dài nhất và `getStudyDatesBetween(startDate, endDate)` cho tuần; không tự ghi bảng hoặc dùng last_studied_at để suy ra các ngày đã mất. Streak hiện tại kết thúc hôm nay hoặc hôm qua nếu hôm nay chưa học, bỏ lỡ trọn một ngày thì về 0.
+
 ## TV3 — Quiz / History / Progress
 
 Chọn bài hoặc cả level, dùng getVocabularyByLesson/getVocabularyByLevel. Tạo câu hỏi/đáp án từ các từ có thật; giới hạn số câu không vượt số từ; tránh đáp án trùng. UUID.randomUUID().toString() tạo một ID phiên khi bắt đầu, giữ trong savedInstanceState. Chốt finishedAt một lần khi hoàn thành. lessonId null = cả cấp độ. Ví dụ:
@@ -67,4 +80,4 @@ Truyền QuizResult qua AppConstants.EXTRA_QUIZ_RESULT. Xem lại câu sai trong
 
 ## Kiểm thử
 
-DatabaseHelperTest sử dụng SQLite in-memory riêng: seed, search, favorite, progress, quiz idempotency/validation. QuizResultTest kiểm tra tính phần trăm. Chạy `./gradlew :app:testDebugUnitTest`, `./gradlew :app:connectedDebugAndroidTest` trên emulator. Thêm test thực tế tắt/mở app để xác nhận lưu file. Migration chưa có phiên bản thứ hai nên chưa nghiệm thu nâng cấp. Không đánh dấu PASS nếu chưa chạy.
+DatabaseHelperTest sử dụng SQLite in-memory riêng: seed, search, favorite, progress, quiz idempotency/validation. QuizResultTest kiểm tra tính phần trăm. Chạy `./gradlew :app:testDebugUnitTest`, `./gradlew :app:connectedDebugAndroidTest` trên emulator. Thêm test thực tế tắt/mở app để xác nhận lưu file. DailyStudyLogTest bổ sung kiểm thử migration v1 → v2, trùng từ/ngày, qua năm, transaction rollback và dữ liệu giữ sau mở lại. Chạy trên emulator; không đánh dấu PASS nếu chưa chạy.
