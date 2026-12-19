@@ -27,9 +27,6 @@ import java.util.concurrent.Executors;
 // Màn hình kết quả sau khi hoàn thành Quiz (Frame 18, T20).
 public class QuizResultActivity extends AppCompatActivity {
 
-    public static final String EXTRA_WRONG_ANSWERS = "extra_quiz_wrong_answers";
-    public static final String EXTRA_SAVE_SUCCESS = "extra_quiz_save_success";
-
     private TextView tvScorePercent;
     private TextView tvResultScope;
     private TextView tvScoreRatio;
@@ -72,7 +69,7 @@ public class QuizResultActivity extends AppCompatActivity {
         quizResult = readQuizResultExtra();
         selectedLesson = readLessonExtra();
         wrongAnswers = readWrongAnswersExtra();
-        saveSuccess = getIntent().getBooleanExtra(EXTRA_SAVE_SUCCESS, true);
+        saveSuccess = getIntent().getBooleanExtra(AppConstants.EXTRA_QUIZ_SAVE_SUCCESS, true);
     }
 
     @SuppressWarnings("deprecation")
@@ -96,8 +93,8 @@ public class QuizResultActivity extends AppCompatActivity {
     @SuppressWarnings("deprecation")
     private ArrayList<QuizAnswerReviewItem> readWrongAnswersExtra() {
         Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? getIntent().getSerializableExtra(EXTRA_WRONG_ANSWERS, ArrayList.class)
-                : getIntent().getSerializableExtra(EXTRA_WRONG_ANSWERS);
+                ? getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, ArrayList.class)
+                : getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS);
         ArrayList<QuizAnswerReviewItem> list = new ArrayList<>();
         if (extra instanceof ArrayList<?>) {
             for (Object item : (ArrayList<?>) extra) {
@@ -235,7 +232,7 @@ public class QuizResultActivity extends AppCompatActivity {
 
     private void openAnswerReview() {
         Intent intent = new Intent(this, QuizAnswerReviewActivity.class);
-        intent.putExtra(QuizAnswerReviewActivity.EXTRA_WRONG_ANSWERS, wrongAnswers);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, wrongAnswers);
         startActivity(intent);
     }
 
@@ -245,7 +242,7 @@ public class QuizResultActivity extends AppCompatActivity {
         if (selectedLesson != null) {
             intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
         }
-        intent.putExtra(QuizActivity.EXTRA_QUESTION_COUNT, quizResult.getTotalQuestions());
+        intent.putExtra(AppConstants.EXTRA_QUIZ_QUESTION_COUNT, quizResult.getTotalQuestions());
         startActivity(intent);
         finish();
     }

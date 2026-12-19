@@ -42,8 +42,6 @@ import java.util.concurrent.Executors;
 // Màn hình làm bài Quiz trắc nghiệm và phản hồi đúng/sai ngay trên cùng màn hình (Frames 16–17, T18–T19).
 public class QuizActivity extends AppCompatActivity {
 
-    public static final String EXTRA_QUESTION_COUNT = "extra_quiz_question_count";
-
     private static final int DEFAULT_QUESTION_COUNT = 10;
     private static final int NO_OPTION_SELECTED = -1;
 
@@ -125,7 +123,7 @@ public class QuizActivity extends AppCompatActivity {
         if (!AppConstants.LEVEL_N4.equals(selectedLevel) && !AppConstants.LEVEL_N5.equals(selectedLevel)) {
             selectedLevel = AppConstants.LEVEL_N5;
         }
-        requestedQuestionCount = getIntent().getIntExtra(EXTRA_QUESTION_COUNT, DEFAULT_QUESTION_COUNT);
+        requestedQuestionCount = getIntent().getIntExtra(AppConstants.EXTRA_QUIZ_QUESTION_COUNT, DEFAULT_QUESTION_COUNT);
     }
 
     @SuppressWarnings("deprecation")
@@ -509,8 +507,8 @@ public class QuizActivity extends AppCompatActivity {
         if (selectedLesson != null) {
             intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
         }
-        intent.putExtra(QuizResultActivity.EXTRA_WRONG_ANSWERS, wrongAnswers);
-        intent.putExtra(QuizResultActivity.EXTRA_SAVE_SUCCESS, saveSuccess);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, wrongAnswers);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_SAVE_SUCCESS, saveSuccess);
         startActivity(intent);
         finish();
     }
