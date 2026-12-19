@@ -17,6 +17,7 @@ import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.JapaneseTtsHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -55,9 +56,11 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     private View layoutBack;
     private TextView tvFrontTag;
     private TextView tvFrontMain;
+    private ImageButton btnSpeakFront;
     private TextView tvBackTag;
     private TextView tvBackJapanese;
     private TextView tvBackHiragana;
+    private ImageButton btnSpeakBack;
     private TextView tvBackMeaning;
     private View dividerExample;
     private TextView tvBackExample;
@@ -77,6 +80,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     private MaterialButton btnBackHome;
 
     private DatabaseHelper databaseHelper;
+    private JapaneseTtsHelper ttsHelper;
     private String selectedLevel;
     private Lesson selectedLesson;
     private boolean shuffleEnabled;
@@ -177,6 +181,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
 
     private void initViews() {
         databaseHelper = DatabaseHelper.getInstance(this);
+        ttsHelper = new JapaneseTtsHelper(this, this::showTtsFeedback);
         layoutStudy = findViewById(R.id.layoutStudy);
         layoutEmpty = findViewById(R.id.layoutEmpty);
         layoutCompletion = findViewById(R.id.layoutCompletion);
@@ -189,9 +194,11 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         layoutBack = findViewById(R.id.layoutBack);
         tvFrontTag = findViewById(R.id.tvFrontTag);
         tvFrontMain = findViewById(R.id.tvFrontMain);
+        btnSpeakFront = findViewById(R.id.btnSpeakFront);
         tvBackTag = findViewById(R.id.tvBackTag);
         tvBackJapanese = findViewById(R.id.tvBackJapanese);
         tvBackHiragana = findViewById(R.id.tvBackHiragana);
+        btnSpeakBack = findViewById(R.id.btnSpeakBack);
         tvBackMeaning = findViewById(R.id.tvBackMeaning);
         dividerExample = findViewById(R.id.dividerExample);
         tvBackExample = findViewById(R.id.tvBackExample);
@@ -216,6 +223,8 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         btnEmptyBack.setOnClickListener(view -> finish());
         cardFlashcard.setOnClickListener(view -> toggleFlip());
         btnFlip.setOnClickListener(view -> toggleFlip());
+        btnSpeakFront.setOnClickListener(view -> speakCurrentCard());
+        btnSpeakBack.setOnClickListener(view -> speakCurrentCard());
         btnPrev.setOnClickListener(view -> moveCard(-1));
         btnNext.setOnClickListener(view -> moveCard(1));
         btnShuffle.setOnClickListener(view -> shuffleRemainingCards());
@@ -342,6 +351,9 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         layoutBack.setVisibility(isFlipped ? View.VISIBLE : View.GONE);
         layoutFrontActions.setVisibility(isFlipped ? View.GONE : View.VISIBLE);
         layoutBackActions.setVisibility(isFlipped ? View.VISIBLE : View.GONE);
+        boolean canSpeak = !JapaneseTtsHelper.resolveSpokenText(current).isEmpty();
+        btnSpeakFront.setVisibility(!frontMeaning && canSpeak ? View.VISIBLE : View.GONE);
+        btnSpeakBack.setVisibility(canSpeak ? View.VISIBLE : View.GONE);
 
         boolean canPrev = currentIndex > 0;
         boolean canNext = currentIndex < total - 1;
@@ -371,6 +383,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if (studyCards.isEmpty() || isCompleted) {
             return;
         }
+        ttsHelper.stop();
         isFlipped = !isFlipped;
         displayData();
     }
@@ -380,6 +393,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if (nextIndex < 0 || nextIndex >= studyCards.size()) {
             return;
         }
+        ttsHelper.stop();
         currentIndex = nextIndex;
         isFlipped = false;
         displayData();
@@ -389,6 +403,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if (studyCards.size() <= 1 || isCompleted) {
             return;
         }
+        ttsHelper.stop();
         Collections.shuffle(studyCards);
         currentIndex = 0;
         isFlipped = false;
@@ -399,6 +414,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if (studyCards.isEmpty() || isCompleted) {
             return;
         }
+        ttsHelper.stop();
         Vocabulary current = studyCards.get(currentIndex);
         int vocabularyId = current.getId();
         if (AppConstants.STATUS_LEARNED.equals(status)) {
@@ -428,6 +444,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void restartReviewCards() {
+        ttsHelper.stop();
         List<Vocabulary> reviewCards = new ArrayList<>();
         for (Vocabulary word : studyCards) {
             if (reviewIds.contains(word.getId())) {
@@ -454,9 +471,45 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         finish();
     }
 
+    private void speakCurrentCard() {
+        if (studyCards.isEmpty() || isCompleted) {
+            return;
+        }
+        if (!isFlipped && frontMeaning) {
+            return;
+        }
+        ttsHelper.speak(studyCards.get(currentIndex));
+    }
+
+    private void showTtsFeedback(int messageResId) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        Toast.makeText(this, messageResId, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (ttsHelper != null) {
+            ttsHelper.stop();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (ttsHelper != null) {
+            ttsHelper.stop();
+        }
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (ttsHelper != null) {
+            ttsHelper.release();
+        }
         executor.shutdownNow();
     }
 }

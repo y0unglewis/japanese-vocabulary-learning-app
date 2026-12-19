@@ -12,6 +12,7 @@ import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.model.QuizResult;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -20,7 +21,7 @@ import java.util.Objects;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "kotoba.db";
-    private static final int DB_VERSION = 1;
+    private static final int DB_VERSION = 2;
     private static DatabaseHelper instance;
 
     public static synchronized DatabaseHelper getInstance(Context context) {
@@ -45,6 +46,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void onCreate(SQLiteDatabase db) {
         createLearningTables(db);
         createProgressTables(db);
+        createDailyStudyTable(db);
         SampleVocabulary.seed(db);
     }
 
@@ -77,9 +79,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX idx_quiz_finished ON quiz_history(finished_at)");
     }
 
+    private void createDailyStudyTable(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE daily_study_log (" +
+                "vocabulary_id INTEGER NOT NULL REFERENCES vocabulary(id), " +
+                "study_date TEXT NOT NULL, studied_at INTEGER NOT NULL, " +
+                "PRIMARY KEY(vocabulary_id, study_date))");
+        db.execSQL("CREATE INDEX idx_daily_study_date ON daily_study_log(study_date)");
+    }
+
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Chưa có migration vì đây là schema v1. Không DROP bảng để nâng cấp.
+        if (oldVersion == 1 && newVersion == 2) {
+            // Chỉ thêm nhật ký mới. Không suy diễn dữ liệu ngày học cũ.
+            createDailyStudyTable(db);
+            return;
+        }
         throw new IllegalStateException("Chưa có migration " + oldVersion + " -> " + newVersion);
     }
 
@@ -194,17 +208,76 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean saveLearningProgress(int vocabularyId, String status) {
+        return saveLearningProgress(vocabularyId, status, System.currentTimeMillis());
+    }
+
+    // Timestamp có thể truyền trong kiểm thử database cùng package.
+    boolean saveLearningProgress(int vocabularyId, String status, long studiedAt) {
         if (!AppConstants.STATUS_LEARNED.equals(status) && !AppConstants.STATUS_REVIEW.equals(status)) {
             return false;
         }
         if (getVocabularyById(vocabularyId) == null) return false;
+        String studyDate = StudyDate.fromTimestamp(studiedAt);
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put("vocabulary_id", vocabularyId);
+            values.put("status", status);
+            values.put("last_studied_at", studiedAt);
+            if (db.insertWithOnConflict("learning_progress", null, values,
+                    SQLiteDatabase.CONFLICT_REPLACE) == -1) return false;
+
+            recordDailyStudy(db, vocabularyId, studyDate, studiedAt);
+            // Tiến độ và nhật ký phải được lưu cùng nhau, hoặc rollback cả hai.
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private void recordDailyStudy(SQLiteDatabase db, int vocabularyId, String studyDate, long studiedAt) {
+        String[] selectionArgs = {String.valueOf(vocabularyId), studyDate};
+        long existing = DatabaseUtils.longForQuery(db,
+                "SELECT COUNT(*) FROM daily_study_log WHERE vocabulary_id = ? AND study_date = ?",
+                selectionArgs);
+        if (existing > 0) return;
+
         ContentValues values = new ContentValues();
         values.put("vocabulary_id", vocabularyId);
-        values.put("status", status);
-        values.put("last_studied_at", System.currentTimeMillis());
-        // Một dòng cho mỗi từ, cập nhật trạng thái thay vì cộng số đếm trùng.
-        return getWritableDatabase().insertWithOnConflict("learning_progress", null, values,
-                SQLiteDatabase.CONFLICT_REPLACE) != -1;
+        values.put("study_date", studyDate);
+        values.put("studied_at", studiedAt);
+        db.insertOrThrow("daily_study_log", null, values);
+    }
+
+    public int getDailyStudiedCount(String studyDate) {
+        StudyDate.dayNumber(studyDate);
+        return (int) DatabaseUtils.longForQuery(getReadableDatabase(),
+                "SELECT COUNT(*) FROM daily_study_log WHERE study_date = ?",
+                new String[]{studyDate});
+    }
+
+    // API chung cho Streak: mỗi ngày chỉ xuất hiện một lần, tăng dần.
+    public ArrayList<String> getStudyDates() {
+        return queryStudyDates(null, null);
+    }
+
+    public ArrayList<String> getStudyDatesBetween(String startDate, String endDate) {
+        if (StudyDate.dayNumber(startDate) > StudyDate.dayNumber(endDate)) {
+            throw new IllegalArgumentException("Invalid study date range");
+        }
+        return queryStudyDates("study_date BETWEEN ? AND ?", new String[]{startDate, endDate});
+    }
+
+    private ArrayList<String> queryStudyDates(String selection, String[] selectionArgs) {
+        ArrayList<String> dates = new ArrayList<>();
+        try (Cursor cursor = getReadableDatabase().query(true, "daily_study_log",
+                new String[]{"study_date"}, selection, selectionArgs,
+                null, null, "study_date ASC", null)) {
+            while (cursor.moveToNext()) dates.add(cursor.getString(0));
+        }
+        return dates;
     }
 
     public ArrayList<LearningProgress> getLearningProgress() {

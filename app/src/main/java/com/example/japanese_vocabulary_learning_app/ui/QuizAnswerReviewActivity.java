@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.adapter.QuizAnswerReviewAdapter;
 import com.example.japanese_vocabulary_learning_app.model.QuizAnswerReviewItem;
@@ -20,8 +21,6 @@ import java.util.ArrayList;
 
 // Màn hình xem lại danh sách câu trả lời sai trong phiên Quiz vừa làm (Frame 19, T21).
 public class QuizAnswerReviewActivity extends AppCompatActivity {
-
-    public static final String EXTRA_WRONG_ANSWERS = QuizResultActivity.EXTRA_WRONG_ANSWERS;
 
     private ImageButton btnBack;
     private TextView tvReviewCount;
@@ -45,8 +44,8 @@ public class QuizAnswerReviewActivity extends AppCompatActivity {
     @SuppressWarnings("deprecation")
     private ArrayList<QuizAnswerReviewItem> readWrongAnswersExtra() {
         Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? getIntent().getSerializableExtra(EXTRA_WRONG_ANSWERS, ArrayList.class)
-                : getIntent().getSerializableExtra(EXTRA_WRONG_ANSWERS);
+                ? getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, ArrayList.class)
+                : getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS);
         ArrayList<QuizAnswerReviewItem> list = new ArrayList<>();
         if (extra instanceof ArrayList<?>) {
             for (Object item : (ArrayList<?>) extra) {

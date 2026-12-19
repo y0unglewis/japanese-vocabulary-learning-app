@@ -418,7 +418,7 @@ public class QuizSettingsActivity extends AppCompatActivity {
         if (selectedLesson != null) {
             intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
         }
-        intent.putExtra(QuizActivity.EXTRA_QUESTION_COUNT, selectedQuestionCount);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_QUESTION_COUNT, selectedQuestionCount);
         startActivity(intent);
     }
 
