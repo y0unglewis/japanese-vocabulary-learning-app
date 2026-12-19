@@ -15,6 +15,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Learning progress (TV3) -->
+        <activity android:name=".ui.LearningProgressActivity"
+            android:exported="false" />
+
         <!-- Flashcard -->
         <activity android:name=".ui.FlashcardDeckActivity"
             android:exported="false" />
