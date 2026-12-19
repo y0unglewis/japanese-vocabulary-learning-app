@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:paddingTop="@dimen/space_medium"
+        android:text="@string/flashcard_deck_title"
+        android:textAppearance="@style/TextAppearance.Kotoba.Title" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_small"
+        android:paddingHorizontal="@dimen/screen_padding"
+        android:text="@string/flashcard_deck_subtitle"
+        android:textAppearance="@style/TextAppearance.Kotoba.Body"
+        android:textColor="@color/kotoba_text_secondary" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/space_medium"
+        android:layout_weight="1"
+        android:paddingHorizontal="@dimen/screen_padding">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvDecks"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/space_small" />
+
+        <TextView
+            android:id="@+id/tvEmptyDecks"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="@dimen/space_large"
+            android:text="@string/flashcard_deck_empty"
+            android:textAppearance="@style/TextAppearance.Kotoba.Body"
+            android:textColor="@color/kotoba_text_secondary"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnContinue"
+        style="@style/Widget.Kotoba.PrimaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/screen_padding"
+        android:layout_marginVertical="@dimen/space_small"
+        android:enabled="false"
+        android:text="@string/flashcard_deck_continue" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/kotoba_surface"
+        app:itemIconTint="@color/nav_item_tint"
+        app:itemTextColor="@color/nav_item_tint"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/main_navigation" />
+</LinearLayout>

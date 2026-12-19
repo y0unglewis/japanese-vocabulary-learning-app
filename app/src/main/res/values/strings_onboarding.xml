@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="onboarding_skip">Bỏ qua</string>
+    <string name="onboarding_intro_title">Học từ vựng tiếng Nhật dễ dàng</string>
+    <string name="onboarding_intro_desc">Ghi nhớ, ôn tập và kiểm tra từ vựng với Flashcard và Quiz.</string>
+    <string name="onboarding_practice_title">Ôn tập mỗi ngày</string>
+    <string name="onboarding_practice_desc">Lật Flashcard để ghi nhớ từ vựng, luyện Quiz để kiểm tra kiến thức.</string>
+    <string name="onboarding_progress_title">Theo dõi tiến độ</string>
+    <string name="onboarding_progress_desc">Xem những từ đã học, từ cần ôn và kết quả luyện tập của bạn.</string>
+    <string name="onboarding_begin">Bắt đầu ngay</string>
+    <string name="onboarding_next">Tiếp tục</string>
+    <string name="onboarding_start">Bắt đầu học</string>
+    <string name="onboarding_step">Bước %1$d / %2$d</string>
+</resources>

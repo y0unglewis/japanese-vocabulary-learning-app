@@ -1,0 +1,29 @@
+package com.example.japanese_vocabulary_learning_app;
+
+public final class AppConstants {
+    private AppConstants() { }
+
+    public static final String EXTRA_VOCABULARY = "extra_vocabulary";
+    public static final String EXTRA_LESSON = "extra_lesson";
+    public static final String EXTRA_LEVEL = "extra_level";
+    public static final String EXTRA_QUIZ_RESULT = "extra_quiz_result";
+
+    public static final String LEVEL_N5 = "N5";
+    public static final String LEVEL_N4 = "N4";
+
+    public static final String PREF_SETTINGS = "kotoba_settings";
+    public static final String KEY_ONBOARDING_COMPLETE = "onboarding_complete";
+    public static final String STATUS_LEARNED = "learned";
+    public static final String STATUS_REVIEW = "review";
+
+    public static final String EXTRA_SHUFFLE = "extra_flashcard_shuffle";
+    public static final String EXTRA_LIMIT = "extra_flashcard_limit";
+    public static final String EXTRA_FRONT_MEANING = "extra_flashcard_front_meaning";
+    public static final String EXTRA_REVIEW_ONLY = "extra_flashcard_review_only";
+
+    public static final String EXTRA_ONBOARDING_REPLAY = "extra_onboarding_replay";
+    public static final String STATE_ONBOARDING_PAGE = "state_onboarding_page";
+
+    public static final String KEY_DEFAULT_FRONT_MEANING = "default_front_meaning";
+    public static final String KEY_DEFAULT_SHUFFLE = "default_shuffle";
+}

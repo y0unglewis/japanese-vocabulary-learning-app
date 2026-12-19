@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="settings_back_label">Quay lại</string>
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_learning">HỌC TẬP</string>
+    <string name="settings_application">ỨNG DỤNG</string>
+    <string name="settings_front">Mặt trước Flashcard</string>
+    <string name="settings_front_desc">Mặc định khi bắt đầu phiên học</string>
+    <string name="settings_kanji">Kanji</string>
+    <string name="settings_meaning">Nghĩa Việt</string>
+    <string name="settings_order">Thứ tự thẻ</string>
+    <string name="settings_order_desc">Thứ tự mặc định của phiên học</string>
+    <string name="settings_normal">Theo bài</string>
+    <string name="settings_shuffle">Xáo trộn</string>
+    <string name="settings_replay">Xem lại giới thiệu</string>
+    <string name="settings_replay_desc">Mở lại hướng dẫn sử dụng</string>
+    <string name="settings_about">Thông tin ứng dụng</string>
+    <string name="settings_about_desc">Ứng dụng học từ vựng offline</string>
+    <string name="settings_about_body">Kotoba — ứng dụng học từ vựng tiếng Nhật N5–N4. Dữ liệu học được lưu trên thiết bị bằng SQLite. Không cần tài khoản hoặc Internet.\nNhóm 19 — Lập trình di động.</string>
+    <string name="settings_close">Đóng</string>
+</resources>

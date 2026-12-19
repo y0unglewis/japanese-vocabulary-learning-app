@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='utf-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/kotoba_background" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="24dp" android:paddingBottom="24dp">
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="16dp" android:paddingBottom="48dp">
+            <TextView android:id="@+id/onboarding_skip" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_gravity="end" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/onboarding_skip" android:textSize="16sp" android:textStyle="bold" android:textColor="@color/kotoba_text_secondary" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:layout_weight="1" android:paddingTop="20dp" android:paddingBottom="20dp" android:minHeight="390dp">
+                <ImageView android:id="@+id/onboarding_image" android:layout_width="match_parent" android:layout_height="233dp" android:scaleType="fitCenter" android:importantForAccessibility="no" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/onboarding_title" android:textSize="28sp" android:textColor="@color/kotoba_text" android:textStyle="bold" android:gravity="center" android:layout_marginTop="18dp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:id="@+id/onboarding_description" android:textSize="16sp" android:textColor="@color/kotoba_text_secondary" android:gravity="center" android:layout_marginTop="16dp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_gravity="center" android:layout_marginBottom="18dp" android:importantForAccessibility="no">
+                <View android:id="@+id/onboarding_dot_1" android:layout_width="8dp" android:layout_height="8dp" android:background="@drawable/onboarding_dot_inactive" android:layout_marginEnd="8dp" />
+                <View android:id="@+id/onboarding_dot_2" android:layout_width="8dp" android:layout_height="8dp" android:background="@drawable/onboarding_dot_inactive" android:layout_marginEnd="8dp" />
+                <View android:id="@+id/onboarding_dot_3" android:layout_width="8dp" android:layout_height="8dp" android:background="@drawable/onboarding_dot_inactive" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton style="@style/Widget.Kotoba.PrimaryButton" app:cornerRadius="24dp" android:id="@+id/onboarding_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/onboarding_next" android:layout_gravity="center" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

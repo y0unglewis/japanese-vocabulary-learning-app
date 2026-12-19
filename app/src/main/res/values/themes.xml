@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Kotoba" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/kotoba_primary_dark</item>
+        <item name="colorOnPrimary">@color/kotoba_on_primary</item>
+        <item name="colorSecondary">@color/kotoba_primary_dark</item>
+        <item name="colorSecondaryContainer">@color/kotoba_selected</item>
+        <item name="colorOnSecondaryContainer">@color/kotoba_text</item>
+        <item name="colorSurface">@color/kotoba_surface</item>
+        <item name="colorOnSurface">@color/kotoba_text</item>
+        <item name="colorOnSurfaceVariant">@color/kotoba_text_secondary</item>
+        <item name="colorOutline">@color/kotoba_border</item>
+        <item name="colorError">@color/kotoba_error</item>
+        <item name="android:colorBackground">@color/kotoba_background</item>
+        <item name="android:windowBackground">@color/kotoba_background</item>
+        <item name="android:statusBarColor">@color/kotoba_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/kotoba_surface</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>
