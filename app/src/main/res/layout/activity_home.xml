@@ -175,6 +175,7 @@
                             android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+                <include layout="@layout/view_home_daily_goal" />
                 <include layout="@layout/view_home_word_of_day" />
                 <TextView
                     android:layout_width="match_parent"

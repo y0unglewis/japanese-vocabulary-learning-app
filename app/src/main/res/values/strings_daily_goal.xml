@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_goal_title">Mục tiêu mỗi ngày</string>
+    <string name="daily_goal_settings_description">Số từ vựng ôn mỗi ngày</string>
+    <string name="daily_goal_target">%1$d từ/ngày</string>
+    <string name="daily_goal_count">%1$d / %2$d từ</string>
+    <string name="daily_goal_unknown_count">— / %1$d từ</string>
+    <string name="daily_goal_loading">Đang tải tiến độ hôm nay…</string>
+    <string name="daily_goal_error">Không tải được tiến độ. Sẽ thử lại.</string>
+    <string name="daily_goal_completed">Đã hoàn thành mục tiêu hôm nay!</string>
+    <string name="daily_goal_remaining">Còn %1$d từ để đạt mục tiêu</string>
+</resources>
