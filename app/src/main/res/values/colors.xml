@@ -14,4 +14,6 @@
     <color name="kotoba_selected">#F5DDE5</color>
     <color name="kotoba_success">#34734F</color>
     <color name="kotoba_error">#A83245</color>
+    <color name="kotoba_quiz_feedback_correct">#EAF4EE</color>
+    <color name="kotoba_quiz_feedback_wrong">#FCECEE</color>
 </resources>
