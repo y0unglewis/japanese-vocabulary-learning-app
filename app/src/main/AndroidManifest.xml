@@ -42,5 +42,7 @@
             android:exported="false" />
         <activity android:name=".ui.QuizAnswerReviewActivity"
             android:exported="false" />
+        <activity android:name=".ui.QuizHistoryActivity"
+            android:exported="false" />
     </application>
 </manifest>
