@@ -15,10 +15,12 @@ import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.DailyGoal;
 import com.example.japanese_vocabulary_learning_app.util.DailyWordSelector;
 import com.example.japanese_vocabulary_learning_app.util.NavigationHelper;
 import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -34,6 +36,13 @@ public class HomeActivity extends AppCompatActivity {
     private TextView dailyWordHiragana;
     private TextView dailyWordMeaning;
     private TextView dailyWordMessage;
+    private TextView dailyGoalCount;
+    private TextView dailyGoalStatus;
+    private LinearProgressIndicator dailyGoalProgress;
+    private int dailyGoalTarget;
+    private String requestedGoalDate;
+    private int dailyGoalRequest;
+    private boolean dailyGoalLoading;
     private Vocabulary dailyWord;
     private String requestedWordDate;
     private int dailyWordRequest;
@@ -65,6 +74,11 @@ public class HomeActivity extends AppCompatActivity {
         loadStatistics();
         resumed = true;
         requestedWordDate = null;
+        requestedGoalDate = null;
+        dailyGoalLoading = false;
+        dailyGoalTarget = DailyGoal.normalizeTarget(getSharedPreferences(
+                AppConstants.PREF_SETTINGS, MODE_PRIVATE).getInt(
+                AppConstants.KEY_DAILY_GOAL, AppConstants.DEFAULT_DAILY_GOAL));
         dailyHandler.removeCallbacks(dailyRefresh);
         dailyRefresh.run();
     }
@@ -74,6 +88,7 @@ public class HomeActivity extends AppCompatActivity {
         resumed = false;
         dailyHandler.removeCallbacks(dailyRefresh);
         dailyWordRequest++;
+        dailyGoalRequest++;
         super.onPause();
     }
 
@@ -93,6 +108,9 @@ public class HomeActivity extends AppCompatActivity {
         dailyWordMessage = findViewById(R.id.home_daily_word_message);
         dailyWordCard.setOnClickListener(view -> openDailyWord());
         dailyWordCard.setClickable(false);
+        dailyGoalCount = findViewById(R.id.home_daily_goal_count);
+        dailyGoalStatus = findViewById(R.id.home_daily_goal_status);
+        dailyGoalProgress = findViewById(R.id.home_daily_goal_progress);
     }
 
     private void setupNavigation() {
@@ -127,6 +145,52 @@ public class HomeActivity extends AppCompatActivity {
     private void refreshDailyContent() {
         String today = StudyDate.today();
         if (!today.equals(requestedWordDate)) loadDailyWord(today);
+        loadDailyGoal(today);
+    }
+
+    private void loadDailyGoal(String date) {
+        if (dailyGoalLoading && date.equals(requestedGoalDate)) return;
+        if (!date.equals(requestedGoalDate)) {
+            dailyGoalCount.setText(getString(R.string.daily_goal_unknown_count, dailyGoalTarget));
+            dailyGoalProgress.setVisibility(View.INVISIBLE);
+            dailyGoalStatus.setText(R.string.daily_goal_loading);
+        }
+        requestedGoalDate = date;
+        dailyGoalLoading = true;
+        int request = ++dailyGoalRequest;
+        executor.execute(() -> {
+            try {
+                int count = databaseHelper.getDailyStudiedCount(date);
+                runOnUiThread(() -> {
+                    if (!isCurrentGoalRequest(date, request)) return;
+                    dailyGoalLoading = false;
+                    displayDailyGoal(count);
+                });
+            } catch (RuntimeException exception) {
+                runOnUiThread(() -> {
+                    if (!isCurrentGoalRequest(date, request)) return;
+                    dailyGoalLoading = false;
+                    dailyGoalCount.setText(getString(R.string.daily_goal_unknown_count, dailyGoalTarget));
+                    dailyGoalProgress.setVisibility(View.INVISIBLE);
+                    dailyGoalStatus.setText(R.string.daily_goal_error);
+                });
+            }
+        });
+    }
+
+    private boolean isCurrentGoalRequest(String date, int request) {
+        return resumed && !isFinishing() && !isDestroyed()
+                && dailyGoalRequest == request && date.equals(StudyDate.today());
+    }
+
+    private void displayDailyGoal(int count) {
+        dailyGoalCount.setText(getString(R.string.daily_goal_count, count, dailyGoalTarget));
+        dailyGoalProgress.setMax(dailyGoalTarget);
+        dailyGoalProgress.setProgressCompat(DailyGoal.progress(count, dailyGoalTarget), false);
+        dailyGoalProgress.setVisibility(View.VISIBLE);
+        int remaining = DailyGoal.remaining(count, dailyGoalTarget);
+        dailyGoalStatus.setText(remaining == 0 ? getString(R.string.daily_goal_completed)
+                : getString(R.string.daily_goal_remaining, remaining));
     }
 
     private void loadDailyWord(String date) {
