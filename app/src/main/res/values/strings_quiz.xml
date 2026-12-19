@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Quiz Settings -->
+    <string name="quiz_settings_title">Quiz trắc nghiệm</string>
+    <string name="quiz_settings_subtitle">Chọn cấp độ, bài học và số câu hỏi để kiểm tra kiến thức.</string>
+    <string name="quiz_settings_level_label">Cấp độ JLPT</string>
+    <string name="quiz_settings_lesson_label">Phạm vi bài học</string>
+    <string name="quiz_settings_all_lessons_format">Tất cả từ %1$s (%2$d từ)</string>
+    <string name="quiz_settings_lesson_chip_format">Bài %1$d: %2$s (%3$d)</string>
+    <string name="quiz_settings_count_label">Số câu hỏi</string>
+    <string name="quiz_settings_count_5">5 câu</string>
+    <string name="quiz_settings_count_10">10 câu</string>
+    <string name="quiz_settings_count_max">Tối đa</string>
+    <string name="quiz_settings_summary_label">Cấu hình phiên làm bài</string>
+    <string name="quiz_settings_summary_all_format">Tất cả từ %1$s</string>
+    <string name="quiz_settings_summary_lesson_format">%1$s · Bài %2$d — %3$s</string>
+    <string name="quiz_settings_summary_count_format">%1$d câu hỏi (từ %2$d từ khả dụng)</string>
+    <string name="quiz_settings_not_enough_words">Cần ít nhất 2 từ vựng trong phạm vi đã chọn để bắt đầu Quiz.</string>
+    <string name="quiz_settings_start">Bắt đầu làm Quiz</string>
+    <string name="quiz_settings_view_history">Xem lịch sử Quiz</string>
+    <string name="quiz_settings_empty">Chưa có dữ liệu bài học để tạo Quiz.</string>
+    <string name="quiz_settings_retry">Thử lại</string>
+    <string name="quiz_settings_error_load">Không thể tải dữ liệu Quiz. Vui lòng thử lại.</string>
+
+    <!-- Quiz Play & Feedback -->
+    <string name="quiz_counter_format">Câu %1$d / %2$d</string>
+    <string name="quiz_prompt_label">CHỌN NGHĨA ĐÚNG CỦA TỪ SAU</string>
+    <string name="quiz_feedback_correct_title">Chính xác!</string>
+    <string name="quiz_feedback_wrong_title">Chưa chính xác</string>
+    <string name="quiz_feedback_correct_answer_format">Đáp án đúng: %1$s</string>
+    <string name="quiz_next_question">Câu tiếp theo</string>
+    <string name="quiz_view_result">Xem kết quả</string>
+    <string name="quiz_exit_title">Thoát phiên Quiz?</string>
+    <string name="quiz_exit_message">Tiến trình hiện tại sẽ không được lưu vào lịch sử nếu bạn thoát bây giờ.</string>
+    <string name="quiz_exit_confirm">Thoát</string>
+    <string name="quiz_exit_cancel">Tiếp tục làm</string>
+    <string name="quiz_error_generate">Không thể tạo câu hỏi Quiz cho phạm vi này.</string>
+    <string name="quiz_error_save">Không thể lưu kết quả Quiz vào thiết bị.</string>
+    <string name="quiz_option_cd_correct_format">%1$s, đáp án đúng</string>
+    <string name="quiz_option_cd_wrong_format">%1$s, đáp án bạn chọn, chưa đúng</string>
+    <string name="quiz_option_state_correct">Đúng</string>
+    <string name="quiz_option_state_wrong">Sai</string>
+
+    <!-- Quiz Result -->
+    <string name="quiz_result_title">Kết quả Quiz</string>
+    <string name="quiz_result_percent_format">%1$d%%</string>
+    <string name="quiz_result_score_ratio_format">%1$d / %2$d câu đúng</string>
+    <string name="quiz_result_tier_excellent">Xuất sắc! Bạn nắm từ rất chắc.</string>
+    <string name="quiz_result_tier_good">Làm tốt lắm! Tiếp tục duy trì nhé.</string>
+    <string name="quiz_result_tier_fair">Khá ổn! Hãy ôn thêm các từ chưa nhớ.</string>
+    <string name="quiz_result_tier_keep_going">Đừng nản! Thử ôn lại bằng Flashcard rồi làm lại nhé.</string>
+    <string name="quiz_result_correct_label">Đúng</string>
+    <string name="quiz_result_wrong_label">Sai</string>
+    <string name="quiz_result_accuracy_label">Chính xác</string>
+    <string name="quiz_result_saved_ok">Đã lưu vào lịch sử Quiz</string>
+    <string name="quiz_result_saved_failed">Chưa lưu được kết quả vào lịch sử</string>
+    <string name="quiz_result_review_wrong_format">Xem lại đáp án sai (%1$d)</string>
+    <string name="quiz_result_no_wrong">Tuyệt vời! Bạn trả lời đúng toàn bộ câu hỏi.</string>
+    <string name="quiz_result_retry">Làm lại Quiz</string>
+    <string name="quiz_result_history">Xem lịch sử Quiz</string>
+    <string name="quiz_result_home">Về trang chủ</string>
+    <string name="quiz_result_missing">Không tìm thấy thông tin kết quả Quiz.</string>
+
+    <!-- Quiz Answer Review -->
+    <string name="quiz_review_title">Xem lại đáp án sai</string>
+    <string name="quiz_review_count_format">%1$d câu cần ôn lại</string>
+    <string name="quiz_review_your_answer_label">Bạn chọn (Sai)</string>
+    <string name="quiz_review_correct_answer_label">Đáp án đúng</string>
+    <string name="quiz_review_empty_title">Không có câu sai!</string>
+    <string name="quiz_review_empty_desc">Bạn đã trả lời chính xác tất cả câu hỏi trong phiên Quiz này.</string>
+    <string name="quiz_review_back_result">Quay lại kết quả</string>
+
+    <!-- Quiz History -->
+    <string name="quiz_history_title">Lịch sử Quiz</string>
+    <string name="quiz_history_summary_format">%1$d lượt làm bài · Trung bình %2$d%%</string>
+    <string name="quiz_history_item_score_format">%1$d/%2$d</string>
+    <string name="quiz_history_item_percent_format">%1$d%%</string>
+    <string name="quiz_history_item_all_level_format">%1$s · Tất cả từ</string>
+    <string name="quiz_history_item_lesson_format">%1$s · Bài %2$d — %3$s</string>
+    <string name="quiz_history_item_lesson_fallback_format">%1$s · Bài #%2$d</string>
+    <string name="quiz_history_empty_title">Chưa có lịch sử Quiz</string>
+    <string name="quiz_history_empty_desc">Hoàn thành một bài Quiz để lưu điểm số và theo dõi sự tiến bộ của bạn.</string>
+    <string name="quiz_history_start_cta">Làm Quiz ngay</string>
+    <string name="quiz_history_error">Không đọc được lịch sử Quiz. Chạm Thử lại.</string>
+
+    <!-- Accessibility -->
+    <string name="quiz_cd_back">Quay lại</string>
+    <string name="quiz_cd_close">Đóng phiên Quiz</string>
+    <string name="quiz_cd_feedback_correct">Kết quả đúng</string>
+    <string name="quiz_cd_feedback_wrong">Kết quả sai</string>
+    <string name="quiz_cd_history">Lịch sử Quiz</string>
+</resources>

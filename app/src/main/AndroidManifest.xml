@@ -33,5 +33,14 @@
             android:exported="false" />
         <activity android:name=".ui.FavoritesActivity" android:exported="false" />
         <activity android:name=".ui.SettingsActivity" android:exported="false" />
+        <!-- Quiz (TV3) -->
+        <activity android:name=".ui.QuizSettingsActivity"
+            android:exported="false" />
+        <activity android:name=".ui.QuizActivity"
+            android:exported="false" />
+        <activity android:name=".ui.QuizResultActivity"
+            android:exported="false" />
+        <activity android:name=".ui.QuizAnswerReviewActivity"
+            android:exported="false" />
     </application>
 </manifest>
