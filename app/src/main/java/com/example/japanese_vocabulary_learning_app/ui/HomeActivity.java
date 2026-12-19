@@ -3,15 +3,21 @@ package com.example.japanese_vocabulary_learning_app.ui;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
+import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.DailyWordSelector;
 import com.example.japanese_vocabulary_learning_app.util.NavigationHelper;
+import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 import java.util.concurrent.ExecutorService;
@@ -22,6 +28,25 @@ public class HomeActivity extends AppCompatActivity {
     private TextView reviewCount;
     private TextView vocabularyCount;
     private TextView loadError;
+    private View dailyWordCard;
+    private View dailyWordContent;
+    private TextView dailyWordJapanese;
+    private TextView dailyWordHiragana;
+    private TextView dailyWordMeaning;
+    private TextView dailyWordMessage;
+    private Vocabulary dailyWord;
+    private String requestedWordDate;
+    private int dailyWordRequest;
+    private boolean resumed;
+    private final Handler dailyHandler = new Handler(Looper.getMainLooper());
+    private final Runnable dailyRefresh = new Runnable() {
+        @Override
+        public void run() {
+            if (!resumed) return;
+            refreshDailyContent();
+            dailyHandler.postDelayed(this, 15000L);
+        }
+    };
     private BottomNavigationView bottomNavigation;
     private DatabaseHelper databaseHelper;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -38,6 +63,18 @@ public class HomeActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         loadStatistics();
+        resumed = true;
+        requestedWordDate = null;
+        dailyHandler.removeCallbacks(dailyRefresh);
+        dailyRefresh.run();
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        dailyHandler.removeCallbacks(dailyRefresh);
+        dailyWordRequest++;
+        super.onPause();
     }
 
     private void initViews() {
@@ -48,6 +85,14 @@ public class HomeActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottomNav);
         databaseHelper = DatabaseHelper.getInstance(this);
         loadError.setOnClickListener(view -> loadStatistics());
+        dailyWordCard = findViewById(R.id.home_daily_word);
+        dailyWordContent = findViewById(R.id.home_daily_word_content);
+        dailyWordJapanese = findViewById(R.id.home_daily_word_japanese);
+        dailyWordHiragana = findViewById(R.id.home_daily_word_hiragana);
+        dailyWordMeaning = findViewById(R.id.home_daily_word_meaning);
+        dailyWordMessage = findViewById(R.id.home_daily_word_message);
+        dailyWordCard.setOnClickListener(view -> openDailyWord());
+        dailyWordCard.setClickable(false);
     }
 
     private void setupNavigation() {
@@ -77,6 +122,67 @@ public class HomeActivity extends AppCompatActivity {
             // Màn hình chưa được tích hợp: không crash, không tạo màn hình giả.
             Toast.makeText(this, R.string.feature_not_ready, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void refreshDailyContent() {
+        String today = StudyDate.today();
+        if (!today.equals(requestedWordDate)) loadDailyWord(today);
+    }
+
+    private void loadDailyWord(String date) {
+        requestedWordDate = date;
+        int request = ++dailyWordRequest;
+        showDailyWordMessage(R.string.daily_word_loading, false);
+        executor.execute(() -> {
+            try {
+                Vocabulary word = DailyWordSelector.select(databaseHelper.getVocabularyByLevel(null), date);
+                runOnUiThread(() -> {
+                    if (!isCurrentWordRequest(date, request)) return;
+                    if (word == null) showDailyWordMessage(R.string.daily_word_empty, false);
+                    else displayDailyWord(word);
+                });
+            } catch (RuntimeException exception) {
+                runOnUiThread(() -> {
+                    if (isCurrentWordRequest(date, request)) {
+                        showDailyWordMessage(R.string.daily_word_error, true);
+                    }
+                });
+            }
+        });
+    }
+
+    private boolean isCurrentWordRequest(String date, int request) {
+        return resumed && !isFinishing() && !isDestroyed()
+                && dailyWordRequest == request && date.equals(StudyDate.today());
+    }
+
+    private void displayDailyWord(Vocabulary word) {
+        dailyWord = word;
+        dailyWordJapanese.setText(word.getJapanese());
+        dailyWordHiragana.setText(word.getHiragana());
+        dailyWordMeaning.setText(word.getMeaning());
+        dailyWordMessage.setVisibility(View.GONE);
+        dailyWordContent.setVisibility(View.VISIBLE);
+        dailyWordCard.setClickable(true);
+    }
+
+    private void showDailyWordMessage(int message, boolean canRetry) {
+        dailyWord = null;
+        dailyWordContent.setVisibility(View.GONE);
+        dailyWordMessage.setText(message);
+        dailyWordMessage.setVisibility(View.VISIBLE);
+        dailyWordCard.setClickable(canRetry);
+    }
+
+    private void openDailyWord() {
+        String today = StudyDate.today();
+        if (dailyWord == null || !today.equals(requestedWordDate)) {
+            loadDailyWord(today);
+            return;
+        }
+        Intent intent = new Intent(this, VocabularyDetailActivity.class);
+        intent.putExtra(AppConstants.EXTRA_VOCABULARY, dailyWord);
+        startActivity(intent);
     }
 
     private void loadStatistics() {
