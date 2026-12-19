@@ -7,6 +7,9 @@ public final class AppConstants {
     public static final String EXTRA_LESSON = "extra_lesson";
     public static final String EXTRA_LEVEL = "extra_level";
     public static final String EXTRA_QUIZ_RESULT = "extra_quiz_result";
+    public static final String EXTRA_QUIZ_QUESTION_COUNT = "extra_quiz_question_count";
+    public static final String EXTRA_QUIZ_WRONG_ANSWERS = "extra_quiz_wrong_answers";
+    public static final String EXTRA_QUIZ_SAVE_SUCCESS = "extra_quiz_save_success";
 
     public static final String LEVEL_N5 = "N5";
     public static final String LEVEL_N4 = "N4";
@@ -26,4 +29,6 @@ public final class AppConstants {
 
     public static final String KEY_DEFAULT_FRONT_MEANING = "default_front_meaning";
     public static final String KEY_DEFAULT_SHUFFLE = "default_shuffle";
+    public static final String KEY_DAILY_GOAL = "daily_goal";
+    public static final int DEFAULT_DAILY_GOAL = 10;
 }

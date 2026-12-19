@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_word_title">Từ vựng của ngày</string>
+    <string name="daily_word_loading">Đang tải từ vựng…</string>
+    <string name="daily_word_empty">Chưa có từ vựng.</string>
+    <string name="daily_word_error">Không tải được từ vựng. Chạm để thử lại.</string>
+    <string name="daily_word_details">Xem chi tiết</string>
+</resources>

@@ -89,6 +89,15 @@
                         android:textSize="20sp"
                         android:textStyle="bold" />
 
+                    <ImageButton
+                        android:id="@+id/btnSpeak"
+                        android:layout_width="@dimen/touch_min"
+                        android:layout_height="@dimen/touch_min"
+                        android:layout_marginTop="@dimen/space_medium"
+                        android:background="@drawable/bg_tts_button"
+                        android:contentDescription="@string/tts_cd_speak"
+                        android:src="@drawable/ic_tts_volume" />
+
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
