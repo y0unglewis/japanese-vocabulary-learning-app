@@ -55,11 +55,10 @@ public class OnboardingActivity extends AppCompatActivity {
         description.setText(descriptions[currentPage]);
         illustration.setImageResource(images[currentPage]);
         android.view.ViewGroup.LayoutParams imageParams = illustration.getLayoutParams();
-        imageParams.height = Math.round((currentPage == 0 ? 246 : 233) * getResources().getDisplayMetrics().density);
+        imageParams.height = getResources().getDimensionPixelSize(R.dimen.onboarding_illustration_height);
         illustration.setLayoutParams(imageParams);
         android.view.ViewGroup.LayoutParams buttonParams = next.getLayoutParams();
-        buttonParams.width = currentPage == 0 ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                : android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+        buttonParams.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
         next.setLayoutParams(buttonParams);
         next.setText(currentPage == 0 ? R.string.onboarding_begin : currentPage == 2 ? R.string.onboarding_start : R.string.onboarding_next);
         for (int index = 0; index < dots.length; index++) {
@@ -68,7 +67,7 @@ public class OnboardingActivity extends AppCompatActivity {
             android.view.ViewGroup.LayoutParams params = dots[index].getLayoutParams();
             params.width = Math.round((active ? 22 : 8) * getResources().getDisplayMetrics().density);
             dots[index].setLayoutParams(params);
-            dots[index].setVisibility(currentPage == 0 ? View.GONE : View.VISIBLE);
+            dots[index].setVisibility(View.VISIBLE);
         }
     }
     private void completeOnboarding() {
