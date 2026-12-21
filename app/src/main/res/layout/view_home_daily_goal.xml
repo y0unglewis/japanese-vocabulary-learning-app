@@ -37,6 +37,7 @@
             android:indeterminate="false"
             app:indicatorColor="@color/kotoba_primary_dark"
             app:trackColor="@color/kotoba_selected"
+            app:trackStopIndicatorSize="0dp"
             app:trackThickness="@dimen/daily_goal_track_thickness"
             app:trackCornerRadius="@dimen/daily_goal_track_corner_radius" />
 

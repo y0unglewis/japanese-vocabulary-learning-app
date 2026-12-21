@@ -77,11 +77,13 @@ public class LearningProgressActivity extends AppCompatActivity {
     private LinearLayout layoutLevelProgress;
     private TextView tvLessonSectionTitle;
     private RecyclerView rvLessonProgress;
+    private View layoutProgressLoading;
     private View layoutProgressError;
     private MaterialButton btnProgressRetry;
 
     private DatabaseHelper databaseHelper;
     private LessonProgressAdapter lessonProgressAdapter;
+    private boolean hasLoadedData = false;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
@@ -124,6 +126,7 @@ public class LearningProgressActivity extends AppCompatActivity {
         layoutLevelProgress = findViewById(R.id.layoutLevelProgress);
         tvLessonSectionTitle = findViewById(R.id.tvLessonSectionTitle);
         rvLessonProgress = findViewById(R.id.rvLessonProgress);
+        layoutProgressLoading = findViewById(R.id.layoutProgressLoading);
         layoutProgressError = findViewById(R.id.layoutProgressError);
         btnProgressRetry = findViewById(R.id.btnProgressRetry);
 
@@ -141,6 +144,11 @@ public class LearningProgressActivity extends AppCompatActivity {
     }
 
     private void loadData() {
+        if (!hasLoadedData) {
+            scrollProgress.setVisibility(View.GONE);
+            layoutProgressError.setVisibility(View.GONE);
+            layoutProgressLoading.setVisibility(View.VISIBLE);
+        }
         executor.execute(() -> {
             try {
                 int totalWords = databaseHelper.getVocabularyCount();
@@ -192,6 +200,8 @@ public class LearningProgressActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        hasLoadedData = true;
+        layoutProgressLoading.setVisibility(View.GONE);
         layoutProgressError.setVisibility(View.GONE);
         scrollProgress.setVisibility(View.VISIBLE);
 
@@ -374,6 +384,7 @@ public class LearningProgressActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        layoutProgressLoading.setVisibility(View.GONE);
         scrollProgress.setVisibility(View.GONE);
         layoutProgressError.setVisibility(View.VISIBLE);
     }

@@ -46,6 +46,7 @@
         app:indicatorColor="@color/kotoba_primary_dark"
         app:trackColor="@color/kotoba_border"
         app:trackCornerRadius="4dp"
+        app:trackStopIndicatorSize="0dp"
         app:trackThickness="8dp" />
 
     <!-- Content -->

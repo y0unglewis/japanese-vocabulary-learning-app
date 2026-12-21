@@ -24,7 +24,7 @@
     <string name="flashcard_settings_front_label">Mặt trước hiển thị</string>
     <string name="flashcard_settings_front_kanji">Kanji</string>
     <string name="flashcard_settings_front_meaning">Nghĩa Việt</string>
-    <string name="flashcard_settings_review_only_title">Chỉ học từ cần ôn</string>
+    <string name="flashcard_settings_review_only_title">Bỏ qua từ đã học</string>
     <string name="flashcard_settings_review_only_desc">Bỏ qua các từ đã đánh dấu đã học</string>
     <string name="flashcard_settings_start">Bắt đầu học</string>
     <string name="flashcard_study_counter_format">%1$d / %2$d</string>

@@ -28,10 +28,10 @@ public class DatabaseHelperTest {
 
     @Test
     public void seedAndSearch() {
-        assertEquals(40, db.getVocabularyCount());
-        assertEquals(2, db.getLessonsByLevel(AppConstants.LEVEL_N5).size());
+        assertEquals(ExpandedVocabularySeeder.TOTAL_EXPECTED_VOCABULARY, db.getVocabularyCount());
+        assertEquals(ExpandedVocabularySeeder.TOTAL_EXPECTED_N5_LESSONS, db.getLessonsByLevel(AppConstants.LEVEL_N5).size());
         assertEquals(10, db.getVocabularyByLesson(1).size());
-        assertEquals(20, db.getVocabularyByLevel(AppConstants.LEVEL_N4).size());
+        assertEquals(ExpandedVocabularySeeder.TOTAL_EXPECTED_N4_VOCABULARY, db.getVocabularyByLevel(AppConstants.LEVEL_N4).size());
         assertEquals("起きる", db.getVocabularyById(101).getJapanese());
         assertEquals(1, db.searchVocabulary("thuc day", "N5", 1).size());
         assertTrue(db.searchVocabulary("かたづける", "N4", 4).size() == 1);

@@ -8,6 +8,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -31,6 +32,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -44,6 +47,8 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     private static final String STATE_LEARNED_IDS = "state_learned_ids";
     private static final String STATE_REVIEW_IDS = "state_review_ids";
     private static final String STATE_DECK_TITLE = "state_deck_title";
+    // Lưu kết quả ghi đang chạy theo token để Activity mới tạo lại nhận đúng kết quả mà không ghi trùng DB.
+    private static final ConcurrentHashMap<String, Boolean> PENDING_SAVE_RESULTS = new ConcurrentHashMap<>();
 
     private View layoutStudy;
     private View layoutEmpty;
@@ -53,6 +58,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     private ImageButton btnShuffle;
     private LinearProgressIndicator progressDeck;
     private MaterialCardView cardFlashcard;
+    private View cardFlashcardContent;
     private View layoutFront;
     private View layoutBack;
     private TextView tvFrontTag;
@@ -98,8 +104,23 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     private int currentIndex;
     private boolean isFlipped;
     private boolean isCompleted;
+    private boolean cardsLoaded;
+    private String pendingSaveId;
+    private int pendingVocabularyId;
+    private int pendingCardIndex;
+    private String pendingStatus;
     private ArrayList<Integer> restoredDeckIds;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    static void putPendingSaveResultForTest(String token, boolean saved) {
+        if (token != null) {
+            PENDING_SAVE_RESULTS.put(token, saved);
+        }
+    }
+
+    static void clearPendingSaveResultsForTest() {
+        PENDING_SAVE_RESULTS.clear();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,6 +147,12 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         outState.putIntegerArrayList(STATE_LEARNED_IDS, new ArrayList<>(learnedIds));
         outState.putIntegerArrayList(STATE_REVIEW_IDS, new ArrayList<>(reviewIds));
         outState.putString(STATE_DECK_TITLE, deckTitle);
+        if (isSavingProgress && pendingSaveId != null) {
+            outState.putString(AppConstants.STATE_FLASHCARD_PENDING_SAVE_ID, pendingSaveId);
+            outState.putInt(AppConstants.STATE_FLASHCARD_PENDING_VOCAB_ID, pendingVocabularyId);
+            outState.putInt(AppConstants.STATE_FLASHCARD_PENDING_CARD_INDEX, pendingCardIndex);
+            outState.putString(AppConstants.STATE_FLASHCARD_PENDING_STATUS, pendingStatus);
+        }
     }
 
     private void readIntentExtras() {
@@ -185,6 +212,14 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if (savedTitle != null) {
             deckTitle = savedTitle;
         }
+        String savedPendingId = savedInstanceState.getString(AppConstants.STATE_FLASHCARD_PENDING_SAVE_ID);
+        if (savedPendingId != null && !savedPendingId.trim().isEmpty()) {
+            pendingSaveId = savedPendingId;
+            pendingVocabularyId = savedInstanceState.getInt(AppConstants.STATE_FLASHCARD_PENDING_VOCAB_ID, -1);
+            pendingCardIndex = savedInstanceState.getInt(AppConstants.STATE_FLASHCARD_PENDING_CARD_INDEX, currentIndex);
+            pendingStatus = savedInstanceState.getString(AppConstants.STATE_FLASHCARD_PENDING_STATUS);
+            isSavingProgress = true;
+        }
     }
 
     private void initViews() {
@@ -198,6 +233,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         btnShuffle = findViewById(R.id.btnShuffle);
         progressDeck = findViewById(R.id.progressDeck);
         cardFlashcard = findViewById(R.id.cardFlashcard);
+        cardFlashcardContent = findViewById(R.id.cardFlashcardContent);
         layoutFront = findViewById(R.id.layoutFront);
         layoutBack = findViewById(R.id.layoutBack);
         tvFrontTag = findViewById(R.id.tvFrontTag);
@@ -227,9 +263,14 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        btnClose.setOnClickListener(view -> finish());
+        btnClose.setOnClickListener(view -> {
+            if (!isSavingProgress) {
+                finish();
+            }
+        });
         btnEmptyBack.setOnClickListener(view -> finish());
         cardFlashcard.setOnClickListener(view -> toggleFlip());
+        cardFlashcardContent.setOnClickListener(view -> toggleFlip());
         btnFlip.setOnClickListener(view -> toggleFlip());
         btnSpeakFront.setOnClickListener(view -> speakCurrentCard());
         btnSpeakBack.setOnClickListener(view -> speakCurrentCard());
@@ -240,6 +281,15 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         btnMarkLearned.setOnClickListener(view -> markCurrentCard(AppConstants.STATUS_LEARNED));
         btnRetryReview.setOnClickListener(view -> restartReviewCards());
         btnBackHome.setOnClickListener(view -> navigateHome());
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!isSavingProgress) {
+                    finish();
+                }
+            }
+        });
     }
 
     private void loadData() {
@@ -257,7 +307,16 @@ public class FlashcardStudyActivity extends AppCompatActivity {
                     if (currentIndex >= studyCards.size()) {
                         currentIndex = Math.max(0, studyCards.size() - 1);
                     }
+                    cardsLoaded = true;
                     displayData();
+                    if (isSavingProgress && pendingSaveId != null) {
+                        setMarkingControlsEnabled(false);
+                        String expectedSaveId = pendingSaveId;
+                        // Xếp rào sau thao tác ghi trước đó trên cùng single-thread writer để không ghi trùng DB.
+                        DatabaseHelper.getWriteExecutor().execute(
+                                () -> runOnUiThread(() -> applyPendingSaveIfReady(expectedSaveId))
+                        );
+                    }
                 });
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> {
@@ -367,14 +426,19 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         btnSpeakFront.setVisibility(!frontMeaning && canSpeak ? View.VISIBLE : View.GONE);
         btnSpeakBack.setVisibility(canSpeak ? View.VISIBLE : View.GONE);
 
-        boolean canPrev = currentIndex > 0;
-        boolean canNext = currentIndex < total - 1;
+        syncNavigationButtons(total);
+    }
+
+    private void syncNavigationButtons(int total) {
+        boolean canPrev = !isSavingProgress && currentIndex > 0;
+        boolean canNext = !isSavingProgress && currentIndex < total - 1;
+        boolean canShuffle = !isSavingProgress && total > 1;
         btnPrev.setEnabled(canPrev);
         btnPrev.setAlpha(canPrev ? 1f : 0.35f);
         btnNext.setEnabled(canNext);
         btnNext.setAlpha(canNext ? 1f : 0.35f);
-        btnShuffle.setEnabled(total > 1);
-        btnShuffle.setAlpha(total > 1 ? 1f : 0.35f);
+        btnShuffle.setEnabled(canShuffle);
+        btnShuffle.setAlpha(canShuffle ? 1f : 0.35f);
     }
 
     private void showCompletion() {
@@ -431,50 +495,77 @@ public class FlashcardStudyActivity extends AppCompatActivity {
             return;
         }
         ttsHelper.stop();
-        isSavingProgress = true;
-        setMarkingControlsEnabled(false);
         Vocabulary current = studyCards.get(currentIndex);
         int vocabularyId = current.getId();
         int cardIndex = currentIndex;
-        executor.execute(() -> {
+        String saveId = UUID.randomUUID().toString();
+        pendingSaveId = saveId;
+        pendingVocabularyId = vocabularyId;
+        pendingCardIndex = cardIndex;
+        pendingStatus = status;
+        isSavingProgress = true;
+        setMarkingControlsEnabled(false);
+
+        DatabaseHelper.getWriteExecutor().execute(() -> {
             boolean saved = false;
             try {
                 saved = databaseHelper.saveLearningProgress(vocabularyId, status);
             } catch (RuntimeException ignored) {
             }
-            boolean finalSaved = saved;
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-                isSavingProgress = false;
-                setMarkingControlsEnabled(true);
-                if (!finalSaved) {
-                    Toast.makeText(this, R.string.flashcard_error_save, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (AppConstants.STATUS_LEARNED.equals(status)) {
-                    learnedIds.add(vocabularyId);
-                    reviewIds.remove(vocabularyId);
-                } else {
-                    reviewIds.add(vocabularyId);
-                    learnedIds.remove(vocabularyId);
-                }
-                if (cardIndex >= studyCards.size() - 1) {
-                    isCompleted = true;
-                } else {
-                    currentIndex = cardIndex + 1;
-                    isFlipped = false;
-                }
-                displayData();
-            });
+            PENDING_SAVE_RESULTS.put(saveId, saved);
+            runOnUiThread(() -> applyPendingSaveIfReady(saveId));
         });
+    }
+
+    private void applyPendingSaveIfReady(String saveId) {
+        if (isFinishing() || isDestroyed() || !cardsLoaded || saveId == null || !saveId.equals(pendingSaveId)) {
+            return;
+        }
+        Boolean saved = PENDING_SAVE_RESULTS.remove(saveId);
+        if (saved == null) {
+            return;
+        }
+        int vocabularyId = pendingVocabularyId;
+        int cardIndex = pendingCardIndex;
+        String status = pendingStatus;
+        pendingSaveId = null;
+        pendingStatus = null;
+        isSavingProgress = false;
+        setMarkingControlsEnabled(true);
+
+        if (!saved) {
+            syncNavigationButtons(studyCards.size());
+            Toast.makeText(this, R.string.flashcard_error_save, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (AppConstants.STATUS_LEARNED.equals(status)) {
+            learnedIds.add(vocabularyId);
+            reviewIds.remove(vocabularyId);
+        } else {
+            reviewIds.add(vocabularyId);
+            learnedIds.remove(vocabularyId);
+        }
+        if (cardIndex >= studyCards.size() - 1) {
+            isCompleted = true;
+        } else {
+            currentIndex = cardIndex + 1;
+            isFlipped = false;
+        }
+        displayData();
     }
 
     private void setMarkingControlsEnabled(boolean enabled) {
         btnMarkLearned.setEnabled(enabled);
         btnMarkReview.setEnabled(enabled);
         cardFlashcard.setEnabled(enabled);
+        cardFlashcardContent.setEnabled(enabled);
+        btnClose.setEnabled(enabled);
+        btnClose.setAlpha(enabled ? 1f : 0.4f);
+        if (!enabled) {
+            btnPrev.setEnabled(false);
+            btnNext.setEnabled(false);
+            btnShuffle.setEnabled(false);
+        }
     }
 
     private void restartReviewCards() {

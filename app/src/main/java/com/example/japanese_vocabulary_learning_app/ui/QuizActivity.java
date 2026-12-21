@@ -25,6 +25,7 @@ import com.example.japanese_vocabulary_learning_app.model.QuizAnswerReviewItem;
 import com.example.japanese_vocabulary_learning_app.model.QuizQuestion;
 import com.example.japanese_vocabulary_learning_app.model.QuizResult;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.QuizMeaningFormatter;
 import com.example.japanese_vocabulary_learning_app.util.QuizQuestionGenerator;
 import com.example.japanese_vocabulary_learning_app.util.QuizRetrySelector;
 import com.google.android.material.button.MaterialButton;
@@ -82,6 +83,8 @@ public class QuizActivity extends AppCompatActivity {
     private int selectedOptionIndex = NO_OPTION_SELECTED;
     private boolean hasAnsweredCurrent = false;
     private boolean isFinishingQuiz = false;
+    private boolean isSaveInFlight = false;
+    private boolean hasOpenedResult = false;
     private boolean isRetryMode = false;
     private long finishedAt = 0L;
 
@@ -97,6 +100,9 @@ public class QuizActivity extends AppCompatActivity {
             loadQuestions();
         } else {
             displayCurrentQuestion();
+            if (isFinishingQuiz) {
+                finishQuizSession();
+            }
         }
     }
 
@@ -367,7 +373,7 @@ public class QuizActivity extends AppCompatActivity {
             TextView tvOptionState = optionView.findViewById(R.id.tvOptionState);
             ImageView ivOptionState = optionView.findViewById(R.id.ivOptionState);
 
-            String optionText = options.get(index);
+            String optionText = QuizMeaningFormatter.formatForDisplay(options.get(index));
             tvOptionLetter.setText(String.valueOf((char) ('A' + index)));
             tvOptionText.setText(optionText);
 
@@ -452,7 +458,7 @@ public class QuizActivity extends AppCompatActivity {
             tvFeedbackCorrectAnswer.setVisibility(View.VISIBLE);
             tvFeedbackCorrectAnswer.setText(getString(
                     R.string.quiz_feedback_correct_answer_format,
-                    question.getCorrectMeaning()
+                    QuizMeaningFormatter.formatForDisplay(question.getCorrectMeaning())
             ));
         }
 
@@ -524,8 +530,14 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void finishQuizSession() {
+        if (isSaveInFlight || hasOpenedResult || questions.isEmpty()) {
+            return;
+        }
         isFinishingQuiz = true;
+        isSaveInFlight = true;
         btnNext.setEnabled(false);
+        btnClose.setEnabled(false);
+        btnClose.setAlpha(0.4f);
 
         if (finishedAt <= 0L) {
             finishedAt = System.currentTimeMillis();
@@ -540,7 +552,8 @@ public class QuizActivity extends AppCompatActivity {
                 finishedAt
         );
 
-        executor.execute(() -> {
+        // Ghi trên single-thread writer dùng chung để không bị hủy bởi onDestroy() khi xoay màn hình.
+        DatabaseHelper.getWriteExecutor().execute(() -> {
             boolean saved;
             try {
                 saved = databaseHelper.saveQuizResult(result);
@@ -548,14 +561,18 @@ public class QuizActivity extends AppCompatActivity {
                 saved = false;
             }
             final boolean saveSuccess = saved;
-            runOnUiThread(() -> openResultScreen(result, saveSuccess));
+            runOnUiThread(() -> {
+                isSaveInFlight = false;
+                openResultScreen(result, saveSuccess);
+            });
         });
     }
 
     private void openResultScreen(QuizResult result, boolean saveSuccess) {
-        if (isFinishing() || isDestroyed()) {
+        if (hasOpenedResult || isFinishing() || isDestroyed()) {
             return;
         }
+        hasOpenedResult = true;
         if (!saveSuccess) {
             Toast.makeText(this, R.string.quiz_error_save, Toast.LENGTH_SHORT).show();
         }
@@ -573,6 +590,9 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     private void confirmExitQuiz() {
+        if (isFinishingQuiz) {
+            return;
+        }
         if (questions.isEmpty()) {
             finish();
             return;

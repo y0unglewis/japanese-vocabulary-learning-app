@@ -2,10 +2,12 @@ package com.example.japanese_vocabulary_learning_app.ui;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
+import android.widget.Filter;
 import android.widget.ImageButton;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -13,17 +15,15 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
+import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 import com.example.japanese_vocabulary_learning_app.util.NavigationHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -49,10 +49,11 @@ public class QuizSettingsActivity extends AppCompatActivity {
 
     private ImageButton btnQuizHistoryIcon;
     private ScrollView scrollQuizSettings;
+    private View layoutSettingsLoading;
     private MaterialButtonToggleGroup toggleLevel;
     private MaterialButton btnLevelN5;
     private MaterialButton btnLevelN4;
-    private ChipGroup chipGroupLessons;
+    private AutoCompleteTextView dropdownLessonScope;
     private MaterialButtonToggleGroup toggleQuestionCount;
     private TextView tvSummaryScope;
     private TextView tvSummaryCount;
@@ -69,11 +70,11 @@ public class QuizSettingsActivity extends AppCompatActivity {
     private final Map<String, List<Lesson>> lessonsByLevel = new LinkedHashMap<>();
     private final Map<Integer, Integer> wordCountByLesson = new HashMap<>();
     private final Map<String, Integer> wordCountByLevel = new HashMap<>();
+    private final List<LessonScopeOption> currentScopeOptions = new ArrayList<>();
 
     private String selectedLevel = AppConstants.LEVEL_N5;
     private Integer selectedLessonId = null;
     private int selectedQuestionCount = COUNT_FIVE;
-    private boolean isRebuildingChips = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -128,10 +129,11 @@ public class QuizSettingsActivity extends AppCompatActivity {
         databaseHelper = DatabaseHelper.getInstance(this);
         btnQuizHistoryIcon = findViewById(R.id.btnQuizHistoryIcon);
         scrollQuizSettings = findViewById(R.id.scrollQuizSettings);
+        layoutSettingsLoading = findViewById(R.id.layoutSettingsLoading);
         toggleLevel = findViewById(R.id.toggleLevel);
         btnLevelN5 = findViewById(R.id.btnLevelN5);
         btnLevelN4 = findViewById(R.id.btnLevelN4);
-        chipGroupLessons = findViewById(R.id.chipGroupLessons);
+        dropdownLessonScope = findViewById(R.id.dropdownLessonScope);
         toggleQuestionCount = findViewById(R.id.toggleQuestionCount);
         tvSummaryScope = findViewById(R.id.tvSummaryScope);
         tvSummaryCount = findViewById(R.id.tvSummaryCount);
@@ -174,7 +176,7 @@ public class QuizSettingsActivity extends AppCompatActivity {
             if (!nextLevel.equals(selectedLevel)) {
                 selectedLevel = nextLevel;
                 selectedLessonId = null;
-                rebuildLessonChips();
+                rebuildLessonDropdown();
                 updateSummary();
             }
         });
@@ -193,32 +195,43 @@ public class QuizSettingsActivity extends AppCompatActivity {
             updateSummary();
         });
 
-        chipGroupLessons.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (isRebuildingChips || checkedIds.isEmpty()) {
+        dropdownLessonScope.setOnClickListener(view -> dropdownLessonScope.showDropDown());
+        dropdownLessonScope.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= currentScopeOptions.size()) {
                 return;
             }
-            View checkedView = group.findViewById(checkedIds.get(0));
-            Object tag = checkedView == null ? null : checkedView.getTag();
-            selectedLessonId = tag instanceof Lesson ? ((Lesson) tag).getId() : null;
+            LessonScopeOption option = currentScopeOptions.get(position);
+            selectedLessonId = option.lesson == null ? null : option.lesson.getId();
+            dropdownLessonScope.setText(option.label, false);
             updateSummary();
         });
     }
 
     private void loadData() {
+        if (lessonsByLevel.isEmpty()) {
+            showLoadingState();
+        }
         executor.execute(() -> {
             try {
                 List<Lesson> lessons = databaseHelper.getLessonsByLevel(null);
+                List<Vocabulary> allWords = databaseHelper.getVocabularyByLevel(null);
                 Map<String, List<Lesson>> groupedLessons = new LinkedHashMap<>();
                 groupedLessons.put(AppConstants.LEVEL_N5, new ArrayList<>());
                 groupedLessons.put(AppConstants.LEVEL_N4, new ArrayList<>());
 
                 Map<Integer, Integer> lessonCounts = new HashMap<>();
+                for (Vocabulary word : allWords) {
+                    int lessonId = word.getLessonId();
+                    Integer current = lessonCounts.get(lessonId);
+                    lessonCounts.put(lessonId, current == null ? 1 : current + 1);
+                }
+
                 Map<String, Integer> levelCounts = new HashMap<>();
                 levelCounts.put(AppConstants.LEVEL_N5, 0);
                 levelCounts.put(AppConstants.LEVEL_N4, 0);
 
                 for (Lesson lesson : lessons) {
-                    int count = databaseHelper.getVocabularyByLesson(lesson.getId()).size();
+                    int count = lessonCounts.containsKey(lesson.getId()) ? lessonCounts.get(lesson.getId()) : 0;
                     lessonCounts.put(lesson.getId(), count);
 
                     List<Lesson> levelList = groupedLessons.get(lesson.getLevel());
@@ -239,12 +252,19 @@ public class QuizSettingsActivity extends AppCompatActivity {
         });
     }
 
+    private void showLoadingState() {
+        scrollQuizSettings.setVisibility(View.GONE);
+        layoutSettingsStatus.setVisibility(View.GONE);
+        layoutSettingsLoading.setVisibility(View.VISIBLE);
+    }
+
     private void displayLoadedData(Map<String, List<Lesson>> groupedLessons,
                                    Map<Integer, Integer> lessonCounts,
                                    Map<String, Integer> levelCounts) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        layoutSettingsLoading.setVisibility(View.GONE);
         lessonsByLevel.clear();
         lessonsByLevel.putAll(groupedLessons);
         wordCountByLesson.clear();
@@ -263,11 +283,12 @@ public class QuizSettingsActivity extends AppCompatActivity {
 
         layoutSettingsStatus.setVisibility(View.GONE);
         scrollQuizSettings.setVisibility(View.VISIBLE);
-        rebuildLessonChips();
+        rebuildLessonDropdown();
         updateSummary();
     }
 
     private void showEmptyState() {
+        layoutSettingsLoading.setVisibility(View.GONE);
         scrollQuizSettings.setVisibility(View.GONE);
         layoutSettingsStatus.setVisibility(View.VISIBLE);
         tvSettingsStatus.setText(R.string.quiz_settings_empty);
@@ -279,6 +300,7 @@ public class QuizSettingsActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        layoutSettingsLoading.setVisibility(View.GONE);
         scrollQuizSettings.setVisibility(View.GONE);
         layoutSettingsStatus.setVisibility(View.VISIBLE);
         tvSettingsStatus.setText(R.string.quiz_settings_error_load);
@@ -286,21 +308,18 @@ public class QuizSettingsActivity extends AppCompatActivity {
         btnStartQuiz.setEnabled(false);
     }
 
-    private void rebuildLessonChips() {
-        isRebuildingChips = true;
-        chipGroupLessons.removeAllViews();
+    private void rebuildLessonDropdown() {
+        currentScopeOptions.clear();
+        List<String> labels = new ArrayList<>();
 
         int levelWordCount = getLevelWordCount(selectedLevel);
-        Chip allChip = createLessonChip(
-                getString(R.string.quiz_settings_all_lessons_format, selectedLevel, levelWordCount),
-                null
-        );
-        chipGroupLessons.addView(allChip);
+        String allLabel = getString(R.string.quiz_settings_all_lessons_format, selectedLevel, levelWordCount);
+        currentScopeOptions.add(new LessonScopeOption(allLabel, null));
+        labels.add(allLabel);
 
-        int chipIdToCheck = allChip.getId();
-        List<Lesson> levelLessons = lessonsByLevel.get(selectedLevel);
+        String selectedLabel = allLabel;
         boolean matchedSavedLesson = false;
-
+        List<Lesson> levelLessons = lessonsByLevel.get(selectedLevel);
         if (levelLessons != null) {
             for (Lesson lesson : levelLessons) {
                 int count = getLessonWordCount(lesson.getId());
@@ -310,10 +329,10 @@ public class QuizSettingsActivity extends AppCompatActivity {
                         lesson.getName(),
                         count
                 );
-                Chip lessonChip = createLessonChip(label, lesson);
-                chipGroupLessons.addView(lessonChip);
+                currentScopeOptions.add(new LessonScopeOption(label, lesson));
+                labels.add(label);
                 if (selectedLessonId != null && selectedLessonId == lesson.getId()) {
-                    chipIdToCheck = lessonChip.getId();
+                    selectedLabel = label;
                     matchedSavedLesson = true;
                 }
             }
@@ -322,37 +341,10 @@ public class QuizSettingsActivity extends AppCompatActivity {
         if (!matchedSavedLesson) {
             selectedLessonId = null;
         }
-        chipGroupLessons.check(chipIdToCheck);
-        isRebuildingChips = false;
-    }
 
-    private Chip createLessonChip(String label, Lesson lesson) {
-        Chip chip = new Chip(this);
-        chip.setId(View.generateViewId());
-        chip.setText(label);
-        chip.setTag(lesson);
-        chip.setCheckable(true);
-        chip.setClickable(true);
-        chip.setCheckedIconVisible(false);
-        chip.setEnsureMinTouchTargetSize(true);
-
-        int[][] states = new int[][]{
-                new int[]{android.R.attr.state_checked},
-                new int[]{}
-        };
-        int selectedBg = ContextCompat.getColor(this, R.color.kotoba_selected);
-        int defaultBg = ContextCompat.getColor(this, R.color.kotoba_surface);
-        chip.setChipBackgroundColor(new ColorStateList(states, new int[]{selectedBg, defaultBg}));
-
-        int selectedStroke = ContextCompat.getColor(this, R.color.kotoba_primary_dark);
-        int defaultStroke = ContextCompat.getColor(this, R.color.kotoba_border);
-        chip.setChipStrokeColor(new ColorStateList(states, new int[]{selectedStroke, defaultStroke}));
-        chip.setChipStrokeWidth(getResources().getDisplayMetrics().density);
-
-        int selectedText = ContextCompat.getColor(this, R.color.kotoba_primary_dark);
-        int defaultText = ContextCompat.getColor(this, R.color.kotoba_text);
-        chip.setTextColor(new ColorStateList(states, new int[]{selectedText, defaultText}));
-        return chip;
+        ArrayAdapter<String> adapter = new NonFilteringArrayAdapter(this, labels);
+        dropdownLessonScope.setAdapter(adapter);
+        dropdownLessonScope.setText(selectedLabel, false);
     }
 
     private void updateSummary() {
@@ -436,5 +428,45 @@ public class QuizSettingsActivity extends AppCompatActivity {
     protected void onDestroy() {
         executor.shutdownNow();
         super.onDestroy();
+    }
+
+    private static final class LessonScopeOption {
+        final String label;
+        final Lesson lesson;
+
+        LessonScopeOption(String label, Lesson lesson) {
+            this.label = label;
+            this.lesson = lesson;
+        }
+    }
+
+    // Luôn hiển thị đầy đủ danh sách lựa chọn khi mở dropdown, không lọc theo chuỗi đang chọn.
+    private static final class NonFilteringArrayAdapter extends ArrayAdapter<String> {
+        private final List<String> allItems;
+        private final Filter noOpFilter = new Filter() {
+            @Override
+            protected FilterResults performFiltering(CharSequence constraint) {
+                FilterResults results = new FilterResults();
+                results.values = allItems;
+                results.count = allItems.size();
+                return results;
+            }
+
+            @Override
+            protected void publishResults(CharSequence constraint, FilterResults results) {
+                notifyDataSetChanged();
+            }
+        };
+
+        NonFilteringArrayAdapter(QuizSettingsActivity context, List<String> items) {
+            super(context, android.R.layout.simple_list_item_1, items);
+            this.allItems = new ArrayList<>(items);
+        }
+
+        @NonNull
+        @Override
+        public Filter getFilter() {
+            return noOpFilter;
+        }
     }
 }

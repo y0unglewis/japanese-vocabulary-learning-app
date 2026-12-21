@@ -59,7 +59,7 @@ public class DueVocabularyTest {
 
     @Test
     public void unlearnedWordsAreNotDueAndEmptyListReturned() {
-        assertEquals(40, db.getVocabularyCount());
+        assertEquals(ExpandedVocabularySeeder.TOTAL_EXPECTED_VOCABULARY, db.getVocabularyCount());
         assertTrue(db.getDueVocabulary("2026-12-24").isEmpty());
     }
 

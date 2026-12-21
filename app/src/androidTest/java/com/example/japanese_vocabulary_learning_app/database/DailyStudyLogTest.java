@@ -110,7 +110,7 @@ public class DailyStudyLogTest {
         }
         db = new DatabaseHelper(context, TEST_DB);
         assertEquals(2, db.getWritableDatabase().getVersion());
-        assertEquals(40, db.getVocabularyCount());
+        assertEquals(ExpandedVocabularySeeder.TOTAL_EXPECTED_VOCABULARY, db.getVocabularyCount());
         assertTrue(db.isFavorite(101));
         assertEquals(1, db.getLearnedCount());
         assertEquals(1000L, db.getLearningProgress().get(0).getLastStudiedAt());

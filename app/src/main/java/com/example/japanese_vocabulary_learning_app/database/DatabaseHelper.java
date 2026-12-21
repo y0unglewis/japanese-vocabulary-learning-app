@@ -19,11 +19,24 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "kotoba.db";
     private static final int DB_VERSION = 2;
+    private static final ExecutorService WRITE_EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "kotoba-db-writer");
+        thread.setDaemon(true);
+        return thread;
+    });
     private static DatabaseHelper instance;
+    private final Context appContext;
+    private final String databaseName;
+
+    public static ExecutorService getWriteExecutor() {
+        return WRITE_EXECUTOR;
+    }
 
     public static synchronized DatabaseHelper getInstance(Context context) {
         if (instance == null) {
@@ -35,12 +48,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // Tên null dành cho database in-memory trong kiểm thử.
     DatabaseHelper(Context context, String name) {
         super(context, name, null, DB_VERSION);
+        this.appContext = context.getApplicationContext();
+        this.databaseName = name;
     }
 
     @Override
     public void onConfigure(SQLiteDatabase db) {
         super.onConfigure(db);
         db.setForeignKeyConstraintsEnabled(true);
+    }
+
+    @Override
+    public void onOpen(SQLiteDatabase db) {
+        super.onOpen(db);
+        if (!db.isReadOnly()) {
+            // Đồng bộ bộ từ vựng mở rộng idempotent và an toàn cho cả cài đặt mới lẫn DB v2 đã seed.
+            ExpandedVocabularySeeder.seedIfNeeded(appContext, db, databaseName);
+        }
     }
 
     @Override

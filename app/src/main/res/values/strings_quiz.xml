@@ -19,6 +19,7 @@
     <string name="quiz_settings_start">Bắt đầu làm Quiz</string>
     <string name="quiz_settings_view_history">Xem lịch sử Quiz</string>
     <string name="quiz_settings_empty">Chưa có dữ liệu bài học để tạo Quiz.</string>
+    <string name="quiz_settings_loading">Đang tải danh sách bài học…</string>
     <string name="quiz_settings_retry">Thử lại</string>
     <string name="quiz_settings_error_load">Không thể tải dữ liệu Quiz. Vui lòng thử lại.</string>
 
@@ -57,7 +58,7 @@
     <string name="quiz_result_saved_failed">Chưa lưu được kết quả vào lịch sử</string>
     <string name="quiz_result_review_wrong_format">Xem lại đáp án sai (%1$d)</string>
     <string name="quiz_result_retry_wrong_format">Luyện lại câu sai (%1$d)</string>
-    <string name="quiz_result_retry_scope_suffix"> · Luyện lại câu sai</string>
+    <string name="quiz_result_retry_scope_suffix">\u0020· Luyện lại câu sai</string>
     <string name="quiz_result_no_wrong">Tuyệt vời! Bạn trả lời đúng toàn bộ câu hỏi.</string>
     <string name="quiz_result_retry">Làm lại Quiz</string>
     <string name="quiz_result_history">Xem lịch sử Quiz</string>
