@@ -7,10 +7,12 @@
         <item name="colorSecondaryContainer">@color/kotoba_selected</item>
         <item name="colorOnSecondaryContainer">@color/kotoba_text</item>
         <item name="colorSurface">@color/kotoba_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/kotoba_surface</item>
         <item name="colorOnSurface">@color/kotoba_text</item>
         <item name="colorOnSurfaceVariant">@color/kotoba_text_secondary</item>
         <item name="colorOutline">@color/kotoba_border</item>
         <item name="colorError">@color/kotoba_error</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Kotoba.AlertDialog</item>
         <item name="android:colorBackground">@color/kotoba_background</item>
         <item name="android:windowBackground">@color/kotoba_background</item>
         <item name="android:statusBarColor">@color/kotoba_background</item>

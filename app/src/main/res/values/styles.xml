@@ -34,4 +34,11 @@
         <item name="android:textColor">@color/kotoba_text</item>
         <item name="android:fontFamily">sans</item>
     </style>
+    <style name="ThemeOverlay.Kotoba.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/kotoba_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/kotoba_surface</item>
+        <item name="colorPrimary">@color/kotoba_primary_dark</item>
+        <item name="colorOnSurface">@color/kotoba_text</item>
+        <item name="colorOnSurfaceVariant">@color/kotoba_text_secondary</item>
+    </style>
 </resources>

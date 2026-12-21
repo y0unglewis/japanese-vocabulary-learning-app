@@ -49,7 +49,7 @@ public class SettingsActivity extends AppCompatActivity {
             preferences.edit().putBoolean(key, which == 1).apply();
             displaySettings();
             dialog.dismiss();
-        }).setNegativeButton(android.R.string.cancel, null).show();
+        }).setNegativeButton(R.string.settings_cancel, null).show();
     }
     private int readDailyGoal() {
         return DailyGoal.normalizeTarget(preferences.getInt(
@@ -72,7 +72,7 @@ public class SettingsActivity extends AppCompatActivity {
                     displaySettings();
                     dialog.dismiss();
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(R.string.settings_cancel, null)
                 .show();
     }
 

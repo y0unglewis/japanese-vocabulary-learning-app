@@ -54,21 +54,17 @@ public class OnboardingActivity extends AppCompatActivity {
         title.setContentDescription(getString(R.string.onboarding_step, currentPage + 1, titles.length) + ": " + title.getText());
         description.setText(descriptions[currentPage]);
         illustration.setImageResource(images[currentPage]);
-        android.view.ViewGroup.LayoutParams imageParams = illustration.getLayoutParams();
-        imageParams.height = Math.round((currentPage == 0 ? 246 : 233) * getResources().getDisplayMetrics().density);
-        illustration.setLayoutParams(imageParams);
-        android.view.ViewGroup.LayoutParams buttonParams = next.getLayoutParams();
-        buttonParams.width = currentPage == 0 ? android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                : android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-        next.setLayoutParams(buttonParams);
+        skip.setVisibility(currentPage == titles.length - 1 ? View.INVISIBLE : View.VISIBLE);
         next.setText(currentPage == 0 ? R.string.onboarding_begin : currentPage == 2 ? R.string.onboarding_start : R.string.onboarding_next);
+        int activeDotWidth = getResources().getDimensionPixelSize(R.dimen.onboarding_dot_active_width);
+        int dotSize = getResources().getDimensionPixelSize(R.dimen.onboarding_dot_size);
         for (int index = 0; index < dots.length; index++) {
             boolean active = index == currentPage;
             dots[index].setBackgroundResource(active ? R.drawable.onboarding_dot_active : R.drawable.onboarding_dot_inactive);
             android.view.ViewGroup.LayoutParams params = dots[index].getLayoutParams();
-            params.width = Math.round((active ? 22 : 8) * getResources().getDisplayMetrics().density);
+            params.width = active ? activeDotWidth : dotSize;
             dots[index].setLayoutParams(params);
-            dots[index].setVisibility(currentPage == 0 ? View.GONE : View.VISIBLE);
+            dots[index].setVisibility(View.VISIBLE);
         }
     }
     private void completeOnboarding() {
