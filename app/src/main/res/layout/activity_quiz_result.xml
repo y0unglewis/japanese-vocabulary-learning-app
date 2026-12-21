@@ -217,6 +217,15 @@
             android:text="@string/quiz_result_review_wrong_format" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnRetryWrong"
+            style="@style/Widget.Kotoba.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_small"
+            android:text="@string/quiz_result_retry_wrong_format"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnRetryQuiz"
             style="@style/Widget.Kotoba.OutlinedButton"
             android:layout_width="match_parent"

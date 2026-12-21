@@ -26,6 +26,7 @@ import com.example.japanese_vocabulary_learning_app.model.QuizQuestion;
 import com.example.japanese_vocabulary_learning_app.model.QuizResult;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 import com.example.japanese_vocabulary_learning_app.util.QuizQuestionGenerator;
+import com.example.japanese_vocabulary_learning_app.util.QuizRetrySelector;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -44,14 +45,6 @@ public class QuizActivity extends AppCompatActivity {
 
     private static final int DEFAULT_QUESTION_COUNT = 10;
     private static final int NO_OPTION_SELECTED = -1;
-
-    private static final String STATE_SESSION_ID = "state_quiz_session_id";
-    private static final String STATE_QUESTIONS = "state_quiz_questions";
-    private static final String STATE_WRONG_ANSWERS = "state_quiz_wrong_answers";
-    private static final String STATE_CURRENT_INDEX = "state_quiz_current_index";
-    private static final String STATE_CORRECT_COUNT = "state_quiz_correct_count";
-    private static final String STATE_SELECTED_OPTION = "state_quiz_selected_option";
-    private static final String STATE_HAS_ANSWERED = "state_quiz_has_answered";
 
     private ImageButton btnClose;
     private TextView tvCounter;
@@ -81,11 +74,16 @@ public class QuizActivity extends AppCompatActivity {
     private String sessionId;
     private ArrayList<QuizQuestion> questions = new ArrayList<>();
     private ArrayList<QuizAnswerReviewItem> wrongAnswers = new ArrayList<>();
+    private ArrayList<QuizQuestion> retryWrongQuestions = new ArrayList<>();
+    private ArrayList<QuizAnswerReviewItem> initialRetryWrongAnswers = new ArrayList<>();
+    private ArrayList<QuizQuestion> initialRetryQuestions = new ArrayList<>();
     private int currentIndex = 0;
     private int correctCount = 0;
     private int selectedOptionIndex = NO_OPTION_SELECTED;
     private boolean hasAnsweredCurrent = false;
     private boolean isFinishingQuiz = false;
+    private boolean isRetryMode = false;
+    private long finishedAt = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -105,13 +103,17 @@ public class QuizActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(STATE_SESSION_ID, sessionId);
-        outState.putSerializable(STATE_QUESTIONS, questions);
-        outState.putSerializable(STATE_WRONG_ANSWERS, wrongAnswers);
-        outState.putInt(STATE_CURRENT_INDEX, currentIndex);
-        outState.putInt(STATE_CORRECT_COUNT, correctCount);
-        outState.putInt(STATE_SELECTED_OPTION, selectedOptionIndex);
-        outState.putBoolean(STATE_HAS_ANSWERED, hasAnsweredCurrent);
+        outState.putString(AppConstants.STATE_QUIZ_SESSION_ID, sessionId);
+        outState.putSerializable(AppConstants.STATE_QUIZ_QUESTIONS, questions);
+        outState.putSerializable(AppConstants.STATE_QUIZ_WRONG_ANSWERS, wrongAnswers);
+        outState.putSerializable(AppConstants.STATE_QUIZ_RETRY_WRONG_QUESTIONS, retryWrongQuestions);
+        outState.putInt(AppConstants.STATE_QUIZ_CURRENT_INDEX, currentIndex);
+        outState.putInt(AppConstants.STATE_QUIZ_CORRECT_COUNT, correctCount);
+        outState.putInt(AppConstants.STATE_QUIZ_SELECTED_OPTION, selectedOptionIndex);
+        outState.putBoolean(AppConstants.STATE_QUIZ_HAS_ANSWERED, hasAnsweredCurrent);
+        outState.putBoolean(AppConstants.STATE_QUIZ_IS_RETRY, isRetryMode);
+        outState.putBoolean(AppConstants.STATE_QUIZ_IS_FINISHING, isFinishingQuiz);
+        outState.putLong(AppConstants.STATE_QUIZ_FINISHED_AT, finishedAt);
     }
 
     private void readIntentExtras() {
@@ -124,6 +126,9 @@ public class QuizActivity extends AppCompatActivity {
             selectedLevel = AppConstants.LEVEL_N5;
         }
         requestedQuestionCount = getIntent().getIntExtra(AppConstants.EXTRA_QUIZ_QUESTION_COUNT, DEFAULT_QUESTION_COUNT);
+        isRetryMode = getIntent().getBooleanExtra(AppConstants.EXTRA_QUIZ_IS_RETRY, false);
+        initialRetryWrongAnswers = readWrongAnswerListFromIntent();
+        initialRetryQuestions = readQuestionListFromIntent();
     }
 
     @SuppressWarnings("deprecation")
@@ -135,28 +140,52 @@ public class QuizActivity extends AppCompatActivity {
         return extra instanceof Lesson ? (Lesson) extra : null;
     }
 
+    @SuppressWarnings("deprecation")
+    private ArrayList<QuizQuestion> readQuestionListFromIntent() {
+        Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS, ArrayList.class)
+                : getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS);
+        return extractQuestionList(extra);
+    }
+
+    @SuppressWarnings("deprecation")
+    private ArrayList<QuizAnswerReviewItem> readWrongAnswerListFromIntent() {
+        Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, ArrayList.class)
+                : getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS);
+        return extractWrongAnswerList(extra);
+    }
+
     private void restoreState(Bundle savedInstanceState) {
         if (savedInstanceState == null) {
             sessionId = UUID.randomUUID().toString();
             return;
         }
-        String savedId = savedInstanceState.getString(STATE_SESSION_ID);
+        String savedId = savedInstanceState.getString(AppConstants.STATE_QUIZ_SESSION_ID);
         sessionId = (savedId == null || savedId.trim().isEmpty())
                 ? UUID.randomUUID().toString()
                 : savedId;
-        questions = readQuestionList(savedInstanceState);
-        wrongAnswers = readWrongAnswerList(savedInstanceState);
-        currentIndex = Math.max(0, savedInstanceState.getInt(STATE_CURRENT_INDEX, 0));
-        correctCount = Math.max(0, savedInstanceState.getInt(STATE_CORRECT_COUNT, 0));
-        selectedOptionIndex = savedInstanceState.getInt(STATE_SELECTED_OPTION, NO_OPTION_SELECTED);
-        hasAnsweredCurrent = savedInstanceState.getBoolean(STATE_HAS_ANSWERED, false);
+        questions = readQuestionList(savedInstanceState, AppConstants.STATE_QUIZ_QUESTIONS);
+        wrongAnswers = readWrongAnswerList(savedInstanceState, AppConstants.STATE_QUIZ_WRONG_ANSWERS);
+        retryWrongQuestions = readQuestionList(savedInstanceState, AppConstants.STATE_QUIZ_RETRY_WRONG_QUESTIONS);
+        currentIndex = Math.max(0, savedInstanceState.getInt(AppConstants.STATE_QUIZ_CURRENT_INDEX, 0));
+        correctCount = Math.max(0, savedInstanceState.getInt(AppConstants.STATE_QUIZ_CORRECT_COUNT, 0));
+        selectedOptionIndex = savedInstanceState.getInt(AppConstants.STATE_QUIZ_SELECTED_OPTION, NO_OPTION_SELECTED);
+        hasAnsweredCurrent = savedInstanceState.getBoolean(AppConstants.STATE_QUIZ_HAS_ANSWERED, false);
+        isRetryMode = savedInstanceState.getBoolean(AppConstants.STATE_QUIZ_IS_RETRY, isRetryMode);
+        isFinishingQuiz = savedInstanceState.getBoolean(AppConstants.STATE_QUIZ_IS_FINISHING, false);
+        finishedAt = savedInstanceState.getLong(AppConstants.STATE_QUIZ_FINISHED_AT, 0L);
     }
 
     @SuppressWarnings("deprecation")
-    private ArrayList<QuizQuestion> readQuestionList(Bundle savedInstanceState) {
+    private ArrayList<QuizQuestion> readQuestionList(Bundle savedInstanceState, String key) {
         Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? savedInstanceState.getSerializable(STATE_QUESTIONS, ArrayList.class)
-                : savedInstanceState.getSerializable(STATE_QUESTIONS);
+                ? savedInstanceState.getSerializable(key, ArrayList.class)
+                : savedInstanceState.getSerializable(key);
+        return extractQuestionList(extra);
+    }
+
+    private ArrayList<QuizQuestion> extractQuestionList(Serializable extra) {
         ArrayList<QuizQuestion> restored = new ArrayList<>();
         if (extra instanceof ArrayList<?>) {
             for (Object item : (ArrayList<?>) extra) {
@@ -169,10 +198,14 @@ public class QuizActivity extends AppCompatActivity {
     }
 
     @SuppressWarnings("deprecation")
-    private ArrayList<QuizAnswerReviewItem> readWrongAnswerList(Bundle savedInstanceState) {
+    private ArrayList<QuizAnswerReviewItem> readWrongAnswerList(Bundle savedInstanceState, String key) {
         Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                ? savedInstanceState.getSerializable(STATE_WRONG_ANSWERS, ArrayList.class)
-                : savedInstanceState.getSerializable(STATE_WRONG_ANSWERS);
+                ? savedInstanceState.getSerializable(key, ArrayList.class)
+                : savedInstanceState.getSerializable(key);
+        return extractWrongAnswerList(extra);
+    }
+
+    private ArrayList<QuizAnswerReviewItem> extractWrongAnswerList(Serializable extra) {
         ArrayList<QuizAnswerReviewItem> restored = new ArrayList<>();
         if (extra instanceof ArrayList<?>) {
             for (Object item : (ArrayList<?>) extra) {
@@ -221,16 +254,29 @@ public class QuizActivity extends AppCompatActivity {
     private void loadQuestions() {
         executor.execute(() -> {
             try {
-                List<Vocabulary> sourceWords = selectedLesson != null
-                        ? databaseHelper.getVocabularyByLesson(selectedLesson.getId())
-                        : databaseHelper.getVocabularyByLevel(selectedLevel);
-                List<Vocabulary> distractorPool = databaseHelper.getVocabularyByLevel(selectedLevel);
-                ArrayList<QuizQuestion> generated = QuizQuestionGenerator.generate(
-                        sourceWords,
-                        distractorPool,
-                        requestedQuestionCount,
-                        new Random()
-                );
+                ArrayList<QuizQuestion> generated;
+                if (isRetryMode) {
+                    List<Vocabulary> fallbackPool = selectedLesson != null
+                            ? databaseHelper.getVocabularyByLesson(selectedLesson.getId())
+                            : databaseHelper.getVocabularyByLevel(selectedLevel);
+                    generated = QuizRetrySelector.buildRetryQuestions(
+                            initialRetryQuestions,
+                            initialRetryWrongAnswers,
+                            fallbackPool,
+                            new Random()
+                    );
+                } else {
+                    List<Vocabulary> sourceWords = selectedLesson != null
+                            ? databaseHelper.getVocabularyByLesson(selectedLesson.getId())
+                            : databaseHelper.getVocabularyByLevel(selectedLevel);
+                    List<Vocabulary> distractorPool = databaseHelper.getVocabularyByLevel(selectedLevel);
+                    generated = QuizQuestionGenerator.generate(
+                            sourceWords,
+                            distractorPool,
+                            requestedQuestionCount,
+                            new Random()
+                    );
+                }
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
@@ -241,6 +287,7 @@ public class QuizActivity extends AppCompatActivity {
                     selectedOptionIndex = NO_OPTION_SELECTED;
                     hasAnsweredCurrent = false;
                     wrongAnswers.clear();
+                    retryWrongQuestions.clear();
                     if (questions.isEmpty()) {
                         showEmptyOrErrorState(R.string.quiz_error_generate);
                     } else {
@@ -280,7 +327,11 @@ public class QuizActivity extends AppCompatActivity {
 
         QuizQuestion question = questions.get(currentIndex);
         int total = questions.size();
-        tvCounter.setText(getString(R.string.quiz_counter_format, currentIndex + 1, total));
+        tvCounter.setText(getString(
+                isRetryMode ? R.string.quiz_retry_counter_format : R.string.quiz_counter_format,
+                currentIndex + 1,
+                total
+        ));
         progressQuiz.setMax(total);
         progressQuiz.setProgressCompat(currentIndex + 1, true);
 
@@ -340,7 +391,8 @@ public class QuizActivity extends AppCompatActivity {
                     int successColor = ContextCompat.getColor(this, R.color.kotoba_success);
                     cardOption.setStrokeWidth(strokeActiveWidth);
                     cardOption.setStrokeColor(successColor);
-                    cardOption.setCardBackgroundColor(0xFFEAF4EE);
+                    cardOption.setCardBackgroundColor(
+                            ContextCompat.getColor(this, R.color.kotoba_quiz_feedback_correct));
                     tvOptionState.setVisibility(View.VISIBLE);
                     tvOptionState.setText(R.string.quiz_option_state_correct);
                     tvOptionState.setTextColor(successColor);
@@ -351,7 +403,8 @@ public class QuizActivity extends AppCompatActivity {
                     int errorColor = ContextCompat.getColor(this, R.color.kotoba_error);
                     cardOption.setStrokeWidth(strokeActiveWidth);
                     cardOption.setStrokeColor(errorColor);
-                    cardOption.setCardBackgroundColor(0xFFFCECEE);
+                    cardOption.setCardBackgroundColor(
+                            ContextCompat.getColor(this, R.color.kotoba_quiz_feedback_wrong));
                     tvOptionState.setVisibility(View.VISIBLE);
                     tvOptionState.setText(R.string.quiz_option_state_wrong);
                     tvOptionState.setTextColor(errorColor);
@@ -417,6 +470,7 @@ public class QuizActivity extends AppCompatActivity {
         }
 
         btnNext.setVisibility(View.VISIBLE);
+        btnNext.setEnabled(!isFinishingQuiz);
         btnNext.setText(currentIndex >= questions.size() - 1
                 ? R.string.quiz_view_result
                 : R.string.quiz_next_question);
@@ -447,6 +501,7 @@ public class QuizActivity extends AppCompatActivity {
                     question.getExample(),
                     question.getExampleMeaning()
             ));
+            retryWrongQuestions.add(question);
         }
 
         displayCurrentQuestion();
@@ -472,7 +527,9 @@ public class QuizActivity extends AppCompatActivity {
         isFinishingQuiz = true;
         btnNext.setEnabled(false);
 
-        long finishedAt = System.currentTimeMillis();
+        if (finishedAt <= 0L) {
+            finishedAt = System.currentTimeMillis();
+        }
         Integer lessonId = selectedLesson == null ? null : selectedLesson.getId();
         QuizResult result = new QuizResult(
                 sessionId,
@@ -508,6 +565,8 @@ public class QuizActivity extends AppCompatActivity {
             intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
         }
         intent.putExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, wrongAnswers);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS, retryWrongQuestions);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_IS_RETRY, isRetryMode);
         intent.putExtra(AppConstants.EXTRA_QUIZ_SAVE_SUCCESS, saveSuccess);
         startActivity(intent);
         finish();

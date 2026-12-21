@@ -30,10 +30,10 @@ import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 import com.example.japanese_vocabulary_learning_app.util.NavigationHelper;
 import com.example.japanese_vocabulary_learning_app.util.ProgressStatsCalculator;
 import com.example.japanese_vocabulary_learning_app.util.StreakCalculator;
+import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
@@ -71,6 +71,7 @@ public class LearningProgressActivity extends AppCompatActivity {
     private TextView tvQuizAverage;
     private TextView tvQuizBest;
     private TextView tvQuizLatestNote;
+    private TextView tvQuizOverallAccuracy;
     private MaterialButton btnOpenQuizHistory;
     private TextView tvLevelSectionTitle;
     private LinearLayout layoutLevelProgress;
@@ -117,6 +118,7 @@ public class LearningProgressActivity extends AppCompatActivity {
         tvQuizAverage = findViewById(R.id.tvQuizAverage);
         tvQuizBest = findViewById(R.id.tvQuizBest);
         tvQuizLatestNote = findViewById(R.id.tvQuizLatestNote);
+        tvQuizOverallAccuracy = findViewById(R.id.tvQuizOverallAccuracy);
         btnOpenQuizHistory = findViewById(R.id.btnOpenQuizHistory);
         tvLevelSectionTitle = findViewById(R.id.tvLevelSectionTitle);
         layoutLevelProgress = findViewById(R.id.layoutLevelProgress);
@@ -160,11 +162,18 @@ public class LearningProgressActivity extends AppCompatActivity {
                 ProgressStatsCalculator.QuizSummaryStats quizSummary =
                         ProgressStatsCalculator.computeQuizSummary(quizHistory);
 
-                // TODO(TV1-#25): Kết nối nguồn nhật ký ngày học thật từ bảng/API Daily Goal #25 trong DatabaseHelper.
-                // Không tự đoán schema hay tạo bảng riêng; chỉ truyền danh sách ngày học khi TV1 chốt hợp đồng.
-                StreakCalculator.StreakSummary streakSummary = StreakCalculator.calculateFromTimestamps(
-                        Collections.emptyList(),
-                        System.currentTimeMillis(),
+                // Kết nối nhật ký ngày học thật từ bảng daily_study_log (Daily Goal #25).
+                List<String> studyDates = databaseHelper.getStudyDates();
+                StreakCalculator.DayKey todayKey = StreakCalculator.DayKey.parseIso(StudyDate.today());
+                if (todayKey == null) {
+                    todayKey = StreakCalculator.DayKey.fromEpochMillis(
+                            System.currentTimeMillis(),
+                            TimeZone.getDefault()
+                    );
+                }
+                StreakCalculator.StreakSummary streakSummary = StreakCalculator.calculateFromIsoDates(
+                        studyDates,
+                        todayKey,
                         TimeZone.getDefault()
                 );
 
@@ -294,8 +303,16 @@ public class LearningProgressActivity extends AppCompatActivity {
         tvQuizBest.setText(getString(R.string.progress_percent_format, summary.getBestPercent()));
         if (summary.hasLatest()) {
             tvQuizLatestNote.setText(getString(R.string.progress_quiz_latest_format, summary.getLatestPercent()));
+            tvQuizOverallAccuracy.setVisibility(View.VISIBLE);
+            tvQuizOverallAccuracy.setText(getString(
+                    R.string.progress_quiz_overall_accuracy_format,
+                    summary.getOverallAccuracyPercent(),
+                    summary.getTotalCorrectCount(),
+                    summary.getTotalQuestionsCount()
+            ));
         } else {
             tvQuizLatestNote.setText(R.string.progress_quiz_empty);
+            tvQuizOverallAccuracy.setVisibility(View.GONE);
         }
     }
 

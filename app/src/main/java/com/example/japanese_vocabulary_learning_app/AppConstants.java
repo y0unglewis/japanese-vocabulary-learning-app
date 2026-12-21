@@ -9,7 +9,21 @@ public final class AppConstants {
     public static final String EXTRA_QUIZ_RESULT = "extra_quiz_result";
     public static final String EXTRA_QUIZ_QUESTION_COUNT = "extra_quiz_question_count";
     public static final String EXTRA_QUIZ_WRONG_ANSWERS = "extra_quiz_wrong_answers";
+    public static final String EXTRA_QUIZ_RETRY_QUESTIONS = "extra_quiz_retry_questions";
+    public static final String EXTRA_QUIZ_IS_RETRY = "extra_quiz_is_retry";
     public static final String EXTRA_QUIZ_SAVE_SUCCESS = "extra_quiz_save_success";
+
+    public static final String STATE_QUIZ_SESSION_ID = "state_quiz_session_id";
+    public static final String STATE_QUIZ_QUESTIONS = "state_quiz_questions";
+    public static final String STATE_QUIZ_WRONG_ANSWERS = "state_quiz_wrong_answers";
+    public static final String STATE_QUIZ_RETRY_WRONG_QUESTIONS = "state_quiz_retry_wrong_questions";
+    public static final String STATE_QUIZ_CURRENT_INDEX = "state_quiz_current_index";
+    public static final String STATE_QUIZ_CORRECT_COUNT = "state_quiz_correct_count";
+    public static final String STATE_QUIZ_SELECTED_OPTION = "state_quiz_selected_option";
+    public static final String STATE_QUIZ_HAS_ANSWERED = "state_quiz_has_answered";
+    public static final String STATE_QUIZ_FINISHED_AT = "state_quiz_finished_at";
+    public static final String STATE_QUIZ_IS_FINISHING = "state_quiz_is_finishing";
+    public static final String STATE_QUIZ_IS_RETRY = "state_quiz_is_retry";
 
     public static final String LEVEL_N5 = "N5";
     public static final String LEVEL_N4 = "N4";
