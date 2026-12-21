@@ -54,6 +54,17 @@
                 android:layout_marginTop="4dp"
                 android:textColor="@color/kotoba_text"
                 android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvStatusBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_flashcard_chip"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="2dp"
+                android:textSize="@dimen/text_caption"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <ImageButton

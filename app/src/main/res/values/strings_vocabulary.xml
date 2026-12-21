@@ -11,8 +11,13 @@
     <string name="vocab_lesson_subtitle">Chọn bài học hoặc xem toàn bộ từ vựng của cấp độ.</string>
     <string name="vocab_lesson_all_title_format">Tất cả từ %1$s</string>
     <string name="vocab_lesson_all_meta_format">%1$d từ · %2$d bài</string>
+    <string name="vocab_lesson_all_progress_format">Đã học %1$d / %2$d từ · %3$d bài</string>
     <string name="vocab_lesson_number_format">Bài %1$d</string>
     <string name="vocab_word_count_format">%1$d từ</string>
+    <string name="vocab_lesson_progress_format">Đã học %1$d / %2$d từ</string>
+    <string name="vocab_status_new">Chưa học</string>
+    <string name="vocab_status_learned">Đã học</string>
+    <string name="vocab_status_review">Cần ôn</string>
     <string name="vocab_list_title_default">Từ vựng</string>
     <string name="vocab_list_title_lesson_format">%1$s · Bài %2$d</string>
     <string name="vocab_list_title_level_format">Từ vựng %1$s</string>

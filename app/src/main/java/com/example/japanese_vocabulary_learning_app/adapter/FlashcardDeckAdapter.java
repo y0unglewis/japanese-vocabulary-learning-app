@@ -30,13 +30,19 @@ public class FlashcardDeckAdapter extends RecyclerView.Adapter<FlashcardDeckAdap
         private final String title;
         private final String subtitle;
         private final int cardCount;
+        private final boolean dueMode;
 
         public DeckOption(String level, Lesson lesson, String title, String subtitle, int cardCount) {
+            this(level, lesson, title, subtitle, cardCount, false);
+        }
+
+        public DeckOption(String level, Lesson lesson, String title, String subtitle, int cardCount, boolean dueMode) {
             this.level = level;
             this.lesson = lesson;
             this.title = title;
             this.subtitle = subtitle;
             this.cardCount = cardCount;
+            this.dueMode = dueMode;
         }
 
         public String getLevel() {
@@ -57,6 +63,10 @@ public class FlashcardDeckAdapter extends RecyclerView.Adapter<FlashcardDeckAdap
 
         public int getCardCount() {
             return cardCount;
+        }
+
+        public boolean isDueMode() {
+            return dueMode;
         }
     }
 

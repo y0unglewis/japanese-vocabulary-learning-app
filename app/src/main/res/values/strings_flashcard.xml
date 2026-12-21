@@ -8,6 +8,9 @@
     <string name="flashcard_deck_count_format">%1$d thẻ</string>
     <string name="flashcard_deck_continue">Tiếp tục</string>
     <string name="flashcard_deck_empty">Chưa có bộ thẻ để học.</string>
+    <string name="flashcard_due_title">Ôn tập hôm nay</string>
+    <string name="flashcard_due_subtitle">Từ cần ôn và từ đến hạn sau 3 ngày</string>
+    <string name="flashcard_due_empty">Hiện chưa có từ nào đến hạn ôn tập hôm nay.</string>
     <string name="flashcard_settings_title">Thiết lập Flashcard</string>
     <string name="flashcard_settings_selected_label">Bộ thẻ đã chọn</string>
     <string name="flashcard_settings_summary_format">%1$s · %2$s</string>
@@ -35,11 +38,11 @@
     <string name="flashcard_study_empty">Không có thẻ nào phù hợp với thiết lập này.</string>
     <string name="flashcard_study_empty_back">Chọn lại bộ thẻ</string>
     <string name="flashcard_complete_title">Hoàn thành bộ thẻ!</string>
-    <string name="flashcard_complete_subtitle_format">Bạn đã xem hết %1$d thẻ %2$s.</string>
+    <string name="flashcard_complete_subtitle_format">Bạn đã đánh giá %1$d thẻ · %2$s.</string>
     <string name="flashcard_complete_learned">Đã học</string>
     <string name="flashcard_complete_review">Cần ôn</string>
     <string name="flashcard_complete_saved">Tiến độ học đã được lưu</string>
-    <string name="flashcard_complete_retry_review">Ôn lại thẻ cần ôn</string>
+    <string name="flashcard_complete_retry_review">Ôn lại từ cần ôn</string>
     <string name="flashcard_complete_home">Về trang chủ</string>
     <string name="flashcard_error_load">Không thể tải dữ liệu Flashcard.</string>
     <string name="flashcard_error_save">Không thể lưu tiến độ học.</string>

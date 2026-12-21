@@ -15,10 +15,14 @@ import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.adapter.LessonOptionAdapter;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
+import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
+import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -46,6 +50,11 @@ public class LessonListActivity extends AppCompatActivity {
         }
         initViews();
         setupListeners();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
         loadData();
     }
 
@@ -75,30 +84,50 @@ public class LessonListActivity extends AppCompatActivity {
         executor.execute(() -> {
             try {
                 List<Lesson> lessons = databaseHelper.getLessonsByLevel(selectedLevel);
+                Set<Integer> learnedWordIds = new HashSet<>();
+                for (LearningProgress record : databaseHelper.getLearningProgress()) {
+                    if (AppConstants.STATUS_LEARNED.equals(record.getStatus())) {
+                        learnedWordIds.add(record.getVocabularyId());
+                    }
+                }
                 List<LessonOptionAdapter.LessonItem> items = new ArrayList<>();
                 int totalWords = 0;
+                int totalLearned = 0;
                 for (Lesson lesson : lessons) {
-                    int count = databaseHelper.getVocabularyByLesson(lesson.getId()).size();
-                    totalWords += count;
-                    items.add(new LessonOptionAdapter.LessonItem(lesson, count));
+                    List<Vocabulary> words = databaseHelper.getVocabularyByLesson(lesson.getId());
+                    int learnedInLesson = 0;
+                    for (Vocabulary word : words) {
+                        if (learnedWordIds.contains(word.getId())) {
+                            learnedInLesson++;
+                        }
+                    }
+                    totalWords += words.size();
+                    totalLearned += learnedInLesson;
+                    items.add(new LessonOptionAdapter.LessonItem(lesson, words.size(), learnedInLesson));
                 }
                 int finalTotalWords = totalWords;
-                runOnUiThread(() -> displayData(items, finalTotalWords));
+                int finalTotalLearned = totalLearned;
+                runOnUiThread(() -> displayData(items, finalTotalLearned, finalTotalWords));
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> {
-                    displayData(new ArrayList<>(), 0);
+                    displayData(new ArrayList<>(), 0, 0);
                     Toast.makeText(this, R.string.vocab_error_load, Toast.LENGTH_SHORT).show();
                 });
             }
         });
     }
 
-    private void displayData(List<LessonOptionAdapter.LessonItem> items, int totalWords) {
+    private void displayData(List<LessonOptionAdapter.LessonItem> items, int totalLearned, int totalWords) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
         adapter.submitList(items);
-        tvAllWordsMeta.setText(getString(R.string.vocab_lesson_all_meta_format, totalWords, items.size()));
+        tvAllWordsMeta.setText(getString(
+                R.string.vocab_lesson_all_progress_format,
+                totalLearned,
+                totalWords,
+                items.size()
+        ));
         boolean isEmpty = items.isEmpty();
         cardAllWords.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
         rvLessons.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
