@@ -114,14 +114,26 @@ public final class ProgressStatsCalculator {
         private final int bestPercent;
         private final int latestPercent;
         private final boolean hasLatest;
+        private final int totalCorrectCount;
+        private final int totalQuestionsCount;
+        private final int overallAccuracyPercent;
 
         public QuizSummaryStats(int totalAttempts, int averagePercent, int bestPercent,
                                 int latestPercent, boolean hasLatest) {
+            this(totalAttempts, averagePercent, bestPercent, latestPercent, hasLatest, 0, 0);
+        }
+
+        public QuizSummaryStats(int totalAttempts, int averagePercent, int bestPercent,
+                                int latestPercent, boolean hasLatest,
+                                int totalCorrectCount, int totalQuestionsCount) {
             this.totalAttempts = totalAttempts;
             this.averagePercent = averagePercent;
             this.bestPercent = bestPercent;
             this.latestPercent = latestPercent;
             this.hasLatest = hasLatest;
+            this.totalCorrectCount = Math.max(0, totalCorrectCount);
+            this.totalQuestionsCount = Math.max(0, totalQuestionsCount);
+            this.overallAccuracyPercent = calculatePercent(this.totalCorrectCount, this.totalQuestionsCount);
         }
 
         public int getTotalAttempts() {
@@ -142,6 +154,18 @@ public final class ProgressStatsCalculator {
 
         public boolean hasLatest() {
             return hasLatest;
+        }
+
+        public int getTotalCorrectCount() {
+            return totalCorrectCount;
+        }
+
+        public int getTotalQuestionsCount() {
+            return totalQuestionsCount;
+        }
+
+        public int getOverallAccuracyPercent() {
+            return overallAccuracyPercent;
         }
     }
 
@@ -266,10 +290,12 @@ public final class ProgressStatsCalculator {
     // Đầu vào quizHistory được giả định sắp xếp mới nhất trước (giống DatabaseHelper.getQuizHistory()).
     public static QuizSummaryStats computeQuizSummary(List<QuizResult> quizHistory) {
         if (quizHistory == null || quizHistory.isEmpty()) {
-            return new QuizSummaryStats(0, 0, 0, 0, false);
+            return new QuizSummaryStats(0, 0, 0, 0, false, 0, 0);
         }
         int validAttempts = 0;
         int sumPercent = 0;
+        int totalCorrectCount = 0;
+        int totalQuestionsCount = 0;
         int bestPercent = 0;
         int latestPercent = 0;
         long latestFinishedAt = Long.MIN_VALUE;
@@ -279,9 +305,13 @@ public final class ProgressStatsCalculator {
             if (result == null || result.getTotalQuestions() <= 0) {
                 continue;
             }
-            int percent = result.getScorePercent();
+            int sessionTotal = result.getTotalQuestions();
+            int sessionCorrect = Math.max(0, Math.min(result.getCorrectCount(), sessionTotal));
+            int percent = calculatePercent(sessionCorrect, sessionTotal);
             validAttempts++;
             sumPercent += percent;
+            totalCorrectCount += sessionCorrect;
+            totalQuestionsCount += sessionTotal;
             if (percent > bestPercent) {
                 bestPercent = percent;
             }
@@ -292,9 +322,10 @@ public final class ProgressStatsCalculator {
             }
         }
         if (validAttempts == 0) {
-            return new QuizSummaryStats(0, 0, 0, 0, false);
+            return new QuizSummaryStats(0, 0, 0, 0, false, 0, 0);
         }
         int averagePercent = (int) Math.round(sumPercent * 1.0 / validAttempts);
-        return new QuizSummaryStats(validAttempts, averagePercent, bestPercent, latestPercent, hasLatest);
+        return new QuizSummaryStats(validAttempts, averagePercent, bestPercent, latestPercent,
+                hasLatest, totalCorrectCount, totalQuestionsCount);
     }
 }

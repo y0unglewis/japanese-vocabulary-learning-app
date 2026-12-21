@@ -24,6 +24,7 @@
 
     <!-- Quiz Play & Feedback -->
     <string name="quiz_counter_format">Câu %1$d / %2$d</string>
+    <string name="quiz_retry_counter_format">Luyện lại · Câu %1$d / %2$d</string>
     <string name="quiz_prompt_label">CHỌN NGHĨA ĐÚNG CỦA TỪ SAU</string>
     <string name="quiz_feedback_correct_title">Chính xác!</string>
     <string name="quiz_feedback_wrong_title">Chưa chính xác</string>
@@ -55,6 +56,8 @@
     <string name="quiz_result_saved_ok">Đã lưu vào lịch sử Quiz</string>
     <string name="quiz_result_saved_failed">Chưa lưu được kết quả vào lịch sử</string>
     <string name="quiz_result_review_wrong_format">Xem lại đáp án sai (%1$d)</string>
+    <string name="quiz_result_retry_wrong_format">Luyện lại câu sai (%1$d)</string>
+    <string name="quiz_result_retry_scope_suffix"> · Luyện lại câu sai</string>
     <string name="quiz_result_no_wrong">Tuyệt vời! Bạn trả lời đúng toàn bộ câu hỏi.</string>
     <string name="quiz_result_retry">Làm lại Quiz</string>
     <string name="quiz_result_history">Xem lịch sử Quiz</string>
@@ -68,6 +71,7 @@
     <string name="quiz_review_correct_answer_label">Đáp án đúng</string>
     <string name="quiz_review_empty_title">Không có câu sai!</string>
     <string name="quiz_review_empty_desc">Bạn đã trả lời chính xác tất cả câu hỏi trong phiên Quiz này.</string>
+    <string name="quiz_review_retry_wrong_format">Luyện lại câu sai (%1$d)</string>
     <string name="quiz_review_back_result">Quay lại kết quả</string>
 
     <!-- Quiz History -->

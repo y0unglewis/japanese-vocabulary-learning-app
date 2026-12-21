@@ -16,7 +16,9 @@ import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.model.QuizAnswerReviewItem;
+import com.example.japanese_vocabulary_learning_app.model.QuizQuestion;
 import com.example.japanese_vocabulary_learning_app.model.QuizResult;
+import com.example.japanese_vocabulary_learning_app.util.QuizRetrySelector;
 import com.google.android.material.button.MaterialButton;
 
 import java.io.Serializable;
@@ -37,6 +39,7 @@ public class QuizResultActivity extends AppCompatActivity {
     private TextView tvAccuracyValue;
     private TextView tvNoWrongBanner;
     private MaterialButton btnReviewWrong;
+    private MaterialButton btnRetryWrong;
     private MaterialButton btnRetryQuiz;
     private MaterialButton btnOpenHistory;
     private MaterialButton btnBackHome;
@@ -47,7 +50,10 @@ public class QuizResultActivity extends AppCompatActivity {
     private QuizResult quizResult;
     private Lesson selectedLesson;
     private ArrayList<QuizAnswerReviewItem> wrongAnswers = new ArrayList<>();
+    private ArrayList<QuizQuestion> retryWrongQuestions = new ArrayList<>();
+    private boolean isRetrySession = false;
     private boolean saveSuccess = true;
+    private boolean isLaunchingRetry = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,7 +74,9 @@ public class QuizResultActivity extends AppCompatActivity {
     private void readIntentExtras() {
         quizResult = readQuizResultExtra();
         selectedLesson = readLessonExtra();
-        wrongAnswers = readWrongAnswersExtra();
+        wrongAnswers = QuizRetrySelector.selectUniqueWrongAnswers(readWrongAnswersExtra());
+        retryWrongQuestions = readRetryQuestionsExtra();
+        isRetrySession = getIntent().getBooleanExtra(AppConstants.EXTRA_QUIZ_IS_RETRY, false);
         saveSuccess = getIntent().getBooleanExtra(AppConstants.EXTRA_QUIZ_SAVE_SUCCESS, true);
     }
 
@@ -106,6 +114,22 @@ public class QuizResultActivity extends AppCompatActivity {
         return list;
     }
 
+    @SuppressWarnings("deprecation")
+    private ArrayList<QuizQuestion> readRetryQuestionsExtra() {
+        Serializable extra = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ? getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS, ArrayList.class)
+                : getIntent().getSerializableExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS);
+        ArrayList<QuizQuestion> list = new ArrayList<>();
+        if (extra instanceof ArrayList<?>) {
+            for (Object item : (ArrayList<?>) extra) {
+                if (item instanceof QuizQuestion) {
+                    list.add((QuizQuestion) item);
+                }
+            }
+        }
+        return list;
+    }
+
     private void initViews() {
         databaseHelper = DatabaseHelper.getInstance(this);
         tvScorePercent = findViewById(R.id.tvScorePercent);
@@ -118,6 +142,7 @@ public class QuizResultActivity extends AppCompatActivity {
         tvAccuracyValue = findViewById(R.id.tvAccuracyValue);
         tvNoWrongBanner = findViewById(R.id.tvNoWrongBanner);
         btnReviewWrong = findViewById(R.id.btnReviewWrong);
+        btnRetryWrong = findViewById(R.id.btnRetryWrong);
         btnRetryQuiz = findViewById(R.id.btnRetryQuiz);
         btnOpenHistory = findViewById(R.id.btnOpenHistory);
         btnBackHome = findViewById(R.id.btnBackHome);
@@ -125,6 +150,7 @@ public class QuizResultActivity extends AppCompatActivity {
 
     private void setupListeners() {
         btnReviewWrong.setOnClickListener(view -> openAnswerReview());
+        btnRetryWrong.setOnClickListener(view -> retryWrongOnly());
         btnRetryQuiz.setOnClickListener(view -> retrySameQuiz());
         btnOpenHistory.setOnClickListener(view -> openQuizHistory());
         btnBackHome.setOnClickListener(view -> navigateHome());
@@ -162,36 +188,47 @@ public class QuizResultActivity extends AppCompatActivity {
 
         displayScopeText();
 
-        if (!wrongAnswers.isEmpty()) {
+        if (!wrongAnswers.isEmpty() && wrong > 0) {
             tvNoWrongBanner.setVisibility(View.GONE);
             btnReviewWrong.setVisibility(View.VISIBLE);
+            btnReviewWrong.setEnabled(true);
             btnReviewWrong.setText(getString(R.string.quiz_result_review_wrong_format, wrongAnswers.size()));
+            btnRetryWrong.setVisibility(View.VISIBLE);
+            btnRetryWrong.setEnabled(true);
+            btnRetryWrong.setText(getString(R.string.quiz_result_retry_wrong_format, wrongAnswers.size()));
         } else {
             btnReviewWrong.setVisibility(View.GONE);
+            btnReviewWrong.setEnabled(false);
+            btnRetryWrong.setVisibility(View.GONE);
+            btnRetryWrong.setEnabled(false);
             tvNoWrongBanner.setVisibility(wrong == 0 ? View.VISIBLE : View.GONE);
         }
     }
 
     private void displayScopeText() {
+        String baseScope;
         if (selectedLesson != null) {
-            tvResultScope.setText(getString(
+            baseScope = getString(
                     R.string.quiz_history_item_lesson_format,
                     selectedLesson.getLevel(),
                     selectedLesson.getSortOrder(),
                     selectedLesson.getName()
-            ));
-            return;
-        }
-        Integer lessonId = quizResult.getLessonId();
-        if (lessonId != null) {
-            tvResultScope.setText(getString(
-                    R.string.quiz_history_item_lesson_fallback_format,
-                    quizResult.getLevel(),
-                    lessonId
-            ));
+            );
         } else {
-            tvResultScope.setText(getString(R.string.quiz_history_item_all_level_format, quizResult.getLevel()));
+            Integer lessonId = quizResult.getLessonId();
+            if (lessonId != null) {
+                baseScope = getString(
+                        R.string.quiz_history_item_lesson_fallback_format,
+                        quizResult.getLevel(),
+                        lessonId
+                );
+            } else {
+                baseScope = getString(R.string.quiz_history_item_all_level_format, quizResult.getLevel());
+            }
         }
+        tvResultScope.setText(isRetrySession
+                ? baseScope + getString(R.string.quiz_result_retry_scope_suffix)
+                : baseScope);
     }
 
     private void resolveMissingLessonIfNeeded() {
@@ -232,8 +269,32 @@ public class QuizResultActivity extends AppCompatActivity {
 
     private void openAnswerReview() {
         Intent intent = new Intent(this, QuizAnswerReviewActivity.class);
+        intent.putExtra(AppConstants.EXTRA_LEVEL, quizResult.getLevel());
+        if (selectedLesson != null) {
+            intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
+        }
         intent.putExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, wrongAnswers);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS, retryWrongQuestions);
         startActivity(intent);
+    }
+
+    private void retryWrongOnly() {
+        if (isLaunchingRetry || wrongAnswers.isEmpty()) {
+            return;
+        }
+        isLaunchingRetry = true;
+        btnRetryWrong.setEnabled(false);
+
+        Intent intent = new Intent(this, QuizActivity.class);
+        intent.putExtra(AppConstants.EXTRA_LEVEL, quizResult.getLevel());
+        if (selectedLesson != null) {
+            intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
+        }
+        intent.putExtra(AppConstants.EXTRA_QUIZ_WRONG_ANSWERS, wrongAnswers);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_RETRY_QUESTIONS, retryWrongQuestions);
+        intent.putExtra(AppConstants.EXTRA_QUIZ_IS_RETRY, true);
+        startActivity(intent);
+        finish();
     }
 
     private void retrySameQuiz() {

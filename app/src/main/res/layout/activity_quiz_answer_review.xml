@@ -82,6 +82,15 @@
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnRetryWrongFromReview"
+        style="@style/Widget.Kotoba.PrimaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_small"
+        android:text="@string/quiz_review_retry_wrong_format"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnBackResult"
         style="@style/Widget.Kotoba.OutlinedButton"
         android:layout_width="match_parent"

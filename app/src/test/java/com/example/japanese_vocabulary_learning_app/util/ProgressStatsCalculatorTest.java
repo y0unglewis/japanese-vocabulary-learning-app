@@ -96,6 +96,9 @@ public class ProgressStatsCalculatorTest {
         assertEquals(0, empty.getTotalAttempts());
         assertEquals(0, empty.getAveragePercent());
         assertEquals(0, empty.getBestPercent());
+        assertEquals(0, empty.getTotalCorrectCount());
+        assertEquals(0, empty.getTotalQuestionsCount());
+        assertEquals(0, empty.getOverallAccuracyPercent());
         assertFalse(empty.hasLatest());
 
         List<QuizResult> results = Arrays.asList(
@@ -109,6 +112,47 @@ public class ProgressStatsCalculatorTest {
         assertEquals(75, summary.getAveragePercent()); // (60 + 90 + 75) / 3 = 75
         assertEquals(90, summary.getBestPercent());
         assertEquals(90, summary.getLatestPercent());
+        assertEquals(18, summary.getTotalCorrectCount());
+        assertEquals(24, summary.getTotalQuestionsCount());
+        assertEquals(75, summary.getOverallAccuracyPercent()); // 18 / 24 = 75%
         assertTrue(summary.hasLatest());
+    }
+
+    @Test
+    public void computeQuizOverallAccuracyCoversAllCorrectPartialWrongAndAllWrong() {
+        ProgressStatsCalculator.QuizSummaryStats nullStats = ProgressStatsCalculator.computeQuizSummary(null);
+        assertEquals(0, nullStats.getOverallAccuracyPercent());
+        assertEquals(0, nullStats.getTotalQuestionsCount());
+
+        // Toàn đúng: 10/10 + 3/3 = 13/13 -> 100%
+        List<QuizResult> allCorrect = Arrays.asList(
+                new QuizResult("ok1", AppConstants.LEVEL_N5, 1, 10, 10, 1000L),
+                new QuizResult("ok2", AppConstants.LEVEL_N5, 1, 3, 3, 2000L)
+        );
+        ProgressStatsCalculator.QuizSummaryStats allCorrectStats = ProgressStatsCalculator.computeQuizSummary(allCorrect);
+        assertEquals(13, allCorrectStats.getTotalCorrectCount());
+        assertEquals(13, allCorrectStats.getTotalQuestionsCount());
+        assertEquals(100, allCorrectStats.getOverallAccuracyPercent());
+
+        // Sai một phần khác cỡ phiên (7/10 và 3/3): TB phiên = 85%, tổng hợp = 10/13 = 77%
+        List<QuizResult> retryScenario = Arrays.asList(
+                new QuizResult("initial", AppConstants.LEVEL_N5, 1, 10, 7, 1000L),
+                new QuizResult("retry", AppConstants.LEVEL_N5, 1, 3, 3, 2000L)
+        );
+        ProgressStatsCalculator.QuizSummaryStats retryStats = ProgressStatsCalculator.computeQuizSummary(retryScenario);
+        assertEquals(85, retryStats.getAveragePercent());
+        assertEquals(10, retryStats.getTotalCorrectCount());
+        assertEquals(13, retryStats.getTotalQuestionsCount());
+        assertEquals(77, retryStats.getOverallAccuracyPercent());
+
+        // Toàn sai: 0/10 + 0/3 = 0/13 -> 0%
+        List<QuizResult> allWrong = Arrays.asList(
+                new QuizResult("w1", AppConstants.LEVEL_N5, 1, 10, 0, 1000L),
+                new QuizResult("w2", AppConstants.LEVEL_N5, 1, 3, 0, 2000L)
+        );
+        ProgressStatsCalculator.QuizSummaryStats allWrongStats = ProgressStatsCalculator.computeQuizSummary(allWrong);
+        assertEquals(0, allWrongStats.getTotalCorrectCount());
+        assertEquals(13, allWrongStats.getTotalQuestionsCount());
+        assertEquals(0, allWrongStats.getOverallAccuracyPercent());
     }
 }

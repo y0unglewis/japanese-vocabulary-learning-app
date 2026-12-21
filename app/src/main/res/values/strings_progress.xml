@@ -17,7 +17,7 @@
     <string name="progress_streak_longest_label">Dài nhất</string>
     <string name="progress_streak_days_format">%1$d ngày</string>
     <string name="progress_streak_week_label">7 ngày tuần này</string>
-    <string name="progress_streak_empty_note">Chưa có dữ liệu chuỗi ngày học (đang chờ đồng bộ nhật ký học hằng ngày từ Daily Goal).</string>
+    <string name="progress_streak_empty_note">Chưa có dữ liệu chuỗi ngày học. Hãy học từ vựng bằng Flashcard để bắt đầu chuỗi ngày học nhé.</string>
     <string name="progress_streak_day_mon">T2</string>
     <string name="progress_streak_day_tue">T3</string>
     <string name="progress_streak_day_wed">T4</string>
@@ -46,6 +46,7 @@
     <string name="progress_quiz_avg_label">Trung bình</string>
     <string name="progress_quiz_best_label">Cao nhất</string>
     <string name="progress_quiz_latest_format">Lần gần nhất: %1$d%%</string>
+    <string name="progress_quiz_overall_accuracy_format">Độ chính xác tổng hợp: %1$d%% (%2$d/%3$d câu đúng)</string>
     <string name="progress_quiz_empty">Chưa có lượt làm Quiz nào.</string>
     <string name="progress_view_quiz_history">Xem lịch sử Quiz</string>
 
