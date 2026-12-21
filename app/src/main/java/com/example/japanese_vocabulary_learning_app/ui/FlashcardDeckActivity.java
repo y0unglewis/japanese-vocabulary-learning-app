@@ -17,6 +17,7 @@ import com.example.japanese_vocabulary_learning_app.adapter.FlashcardDeckAdapter
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.util.NavigationHelper;
+import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import java.util.concurrent.Executors;
 public class FlashcardDeckActivity extends AppCompatActivity {
 
     private static final String STATE_SELECTED_POSITION = "state_selected_position";
+    private static final String STATE_DUE_HANDLED = "state_due_handled";
 
     private RecyclerView rvDecks;
     private TextView tvEmptyDecks;
@@ -36,17 +38,40 @@ public class FlashcardDeckActivity extends AppCompatActivity {
     private FlashcardDeckAdapter adapter;
     private DatabaseHelper databaseHelper;
     private int savedSelection = 0;
+    private boolean launchDueRequested;
+    private boolean dueModeHandled;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_flashcard_deck);
+        launchDueRequested = AppConstants.STUDY_MODE_DUE.equals(
+                getIntent().getStringExtra(AppConstants.EXTRA_STUDY_MODE)
+        );
         if (savedInstanceState != null) {
             savedSelection = savedInstanceState.getInt(STATE_SELECTED_POSITION, 0);
+            dueModeHandled = savedInstanceState.getBoolean(STATE_DUE_HANDLED, false);
         }
         initViews();
         setupListeners();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        launchDueRequested = AppConstants.STUDY_MODE_DUE.equals(
+                intent.getStringExtra(AppConstants.EXTRA_STUDY_MODE)
+        );
+        if (launchDueRequested) {
+            dueModeHandled = false;
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
         loadData();
     }
 
@@ -54,6 +79,7 @@ public class FlashcardDeckActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt(STATE_SELECTED_POSITION, adapter.getSelectedPosition());
+        outState.putBoolean(STATE_DUE_HANDLED, dueModeHandled);
     }
 
     private void initViews() {
@@ -74,8 +100,19 @@ public class FlashcardDeckActivity extends AppCompatActivity {
     private void loadData() {
         executor.execute(() -> {
             try {
+                int dueCount = databaseHelper.getDueVocabulary(StudyDate.today()).size();
                 List<Lesson> lessons = databaseHelper.getLessonsByLevel(null);
                 List<FlashcardDeckAdapter.DeckOption> options = new ArrayList<>();
+                if (dueCount > 0) {
+                    options.add(new FlashcardDeckAdapter.DeckOption(
+                            null,
+                            null,
+                            getString(R.string.flashcard_due_title),
+                            getString(R.string.flashcard_due_subtitle),
+                            dueCount,
+                            true
+                    ));
+                }
                 Map<String, Integer> lessonCountsByLevel = new LinkedHashMap<>();
                 Map<String, Integer> wordCountsByLevel = new LinkedHashMap<>();
 
@@ -109,30 +146,54 @@ public class FlashcardDeckActivity extends AppCompatActivity {
                     ));
                 }
 
-                runOnUiThread(() -> displayData(options));
+                runOnUiThread(() -> displayData(options, dueCount));
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> {
-                    displayData(new ArrayList<>());
+                    displayData(new ArrayList<>(), 0);
                     Toast.makeText(this, R.string.flashcard_error_load, Toast.LENGTH_SHORT).show();
                 });
             }
         });
     }
 
-    private void displayData(List<FlashcardDeckAdapter.DeckOption> options) {
+    private void displayData(List<FlashcardDeckAdapter.DeckOption> options, int dueCount) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        adapter.submitList(options, savedSelection);
+        int currentPosition = adapter.getSelectedPosition();
+        int initialSelection = currentPosition != RecyclerView.NO_POSITION ? currentPosition : savedSelection;
+        if (launchDueRequested && !dueModeHandled && dueCount > 0) {
+            initialSelection = 0;
+        }
+        adapter.submitList(options, initialSelection);
         boolean isEmpty = options.isEmpty();
         rvDecks.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
         tvEmptyDecks.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
         btnContinue.setEnabled(!isEmpty && adapter.getSelectedDeck() != null);
+
+        if (launchDueRequested && !dueModeHandled) {
+            dueModeHandled = true;
+            if (dueCount > 0) {
+                openDueSettings();
+            } else {
+                Toast.makeText(this, R.string.flashcard_due_empty, Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void openDueSettings() {
+        Intent intent = new Intent(this, FlashcardSettingsActivity.class);
+        intent.putExtra(AppConstants.EXTRA_STUDY_MODE, AppConstants.STUDY_MODE_DUE);
+        startActivity(intent);
     }
 
     private void openSettings() {
         FlashcardDeckAdapter.DeckOption selected = adapter.getSelectedDeck();
         if (selected == null) {
+            return;
+        }
+        if (selected.isDueMode()) {
+            openDueSettings();
             return;
         }
         Intent intent = new Intent(this, FlashcardSettingsActivity.class);

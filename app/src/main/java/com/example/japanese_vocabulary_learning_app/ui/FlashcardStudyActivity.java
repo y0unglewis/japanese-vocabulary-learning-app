@@ -18,6 +18,7 @@ import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 import com.example.japanese_vocabulary_learning_app.util.JapaneseTtsHelper;
+import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
@@ -81,6 +82,8 @@ public class FlashcardStudyActivity extends AppCompatActivity {
 
     private DatabaseHelper databaseHelper;
     private JapaneseTtsHelper ttsHelper;
+    private boolean isDueMode;
+    private boolean isSavingProgress;
     private String selectedLevel;
     private Lesson selectedLesson;
     private boolean shuffleEnabled;
@@ -126,6 +129,9 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void readIntentExtras() {
+        isDueMode = AppConstants.STUDY_MODE_DUE.equals(
+                getIntent().getStringExtra(AppConstants.EXTRA_STUDY_MODE)
+        );
         selectedLevel = getIntent().getStringExtra(AppConstants.EXTRA_LEVEL);
         selectedLesson = readLessonExtra();
         if ((selectedLevel == null || selectedLevel.trim().isEmpty()) && selectedLesson != null) {
@@ -134,8 +140,10 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         shuffleEnabled = getIntent().getBooleanExtra(AppConstants.EXTRA_SHUFFLE, true);
         cardLimit = getIntent().getIntExtra(AppConstants.EXTRA_LIMIT, LIMIT_ALL);
         frontMeaning = getIntent().getBooleanExtra(AppConstants.EXTRA_FRONT_MEANING, false);
-        reviewOnly = getIntent().getBooleanExtra(AppConstants.EXTRA_REVIEW_ONLY, false);
-        if (selectedLesson != null) {
+        reviewOnly = !isDueMode && getIntent().getBooleanExtra(AppConstants.EXTRA_REVIEW_ONLY, false);
+        if (isDueMode) {
+            deckTitle = getString(R.string.flashcard_due_title);
+        } else if (selectedLesson != null) {
             deckTitle = getString(
                     R.string.flashcard_deck_lesson_title_format,
                     selectedLesson.getLevel(),
@@ -273,23 +281,27 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private List<Vocabulary> buildNewDeck() {
-        List<Vocabulary> source = selectedLesson != null
-                ? databaseHelper.getVocabularyByLesson(selectedLesson.getId())
-                : databaseHelper.getVocabularyByLevel(selectedLevel);
         List<Vocabulary> filtered = new ArrayList<>();
-        if (reviewOnly) {
-            Map<Integer, String> statusMap = new HashMap<>();
-            for (LearningProgress record : databaseHelper.getLearningProgress()) {
-                statusMap.put(record.getVocabularyId(), record.getStatus());
-            }
-            for (Vocabulary word : source) {
-                String status = statusMap.get(word.getId());
-                if (!AppConstants.STATUS_LEARNED.equals(status)) {
-                    filtered.add(word);
-                }
-            }
+        if (isDueMode) {
+            filtered.addAll(databaseHelper.getDueVocabulary(StudyDate.today()));
         } else {
-            filtered.addAll(source);
+            List<Vocabulary> source = selectedLesson != null
+                    ? databaseHelper.getVocabularyByLesson(selectedLesson.getId())
+                    : databaseHelper.getVocabularyByLevel(selectedLevel);
+            if (reviewOnly) {
+                Map<Integer, String> statusMap = new HashMap<>();
+                for (LearningProgress record : databaseHelper.getLearningProgress()) {
+                    statusMap.put(record.getVocabularyId(), record.getStatus());
+                }
+                for (Vocabulary word : source) {
+                    String status = statusMap.get(word.getId());
+                    if (!AppConstants.STATUS_LEARNED.equals(status)) {
+                        filtered.add(word);
+                    }
+                }
+            } else {
+                filtered.addAll(source);
+            }
         }
         if (shuffleEnabled && filtered.size() > 1) {
             Collections.shuffle(filtered);
@@ -369,9 +381,10 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         layoutEmpty.setVisibility(View.GONE);
         layoutStudy.setVisibility(View.GONE);
         layoutCompletion.setVisibility(View.VISIBLE);
+        int evaluatedCount = learnedIds.size() + reviewIds.size();
         tvCompleteSubtitle.setText(getString(
                 R.string.flashcard_complete_subtitle_format,
-                studyCards.size(),
+                evaluatedCount,
                 deckTitle
         ));
         tvLearnedCount.setText(String.valueOf(learnedIds.size()));
@@ -380,7 +393,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void toggleFlip() {
-        if (studyCards.isEmpty() || isCompleted) {
+        if (studyCards.isEmpty() || isCompleted || isSavingProgress) {
             return;
         }
         ttsHelper.stop();
@@ -389,6 +402,9 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void moveCard(int delta) {
+        if (isSavingProgress) {
+            return;
+        }
         int nextIndex = currentIndex + delta;
         if (nextIndex < 0 || nextIndex >= studyCards.size()) {
             return;
@@ -400,7 +416,7 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void shuffleRemainingCards() {
-        if (studyCards.size() <= 1 || isCompleted) {
+        if (studyCards.size() <= 1 || isCompleted || isSavingProgress) {
             return;
         }
         ttsHelper.stop();
@@ -411,36 +427,54 @@ public class FlashcardStudyActivity extends AppCompatActivity {
     }
 
     private void markCurrentCard(String status) {
-        if (studyCards.isEmpty() || isCompleted) {
+        if (studyCards.isEmpty() || isCompleted || isSavingProgress) {
             return;
         }
         ttsHelper.stop();
+        isSavingProgress = true;
+        setMarkingControlsEnabled(false);
         Vocabulary current = studyCards.get(currentIndex);
         int vocabularyId = current.getId();
-        if (AppConstants.STATUS_LEARNED.equals(status)) {
-            learnedIds.add(vocabularyId);
-            reviewIds.remove(vocabularyId);
-        } else {
-            reviewIds.add(vocabularyId);
-            learnedIds.remove(vocabularyId);
-        }
+        int cardIndex = currentIndex;
         executor.execute(() -> {
+            boolean saved = false;
             try {
-                boolean saved = databaseHelper.saveLearningProgress(vocabularyId, status);
-                if (!saved) {
-                    runOnUiThread(() -> Toast.makeText(this, R.string.flashcard_error_save, Toast.LENGTH_SHORT).show());
-                }
-            } catch (RuntimeException exception) {
-                runOnUiThread(() -> Toast.makeText(this, R.string.flashcard_error_save, Toast.LENGTH_SHORT).show());
+                saved = databaseHelper.saveLearningProgress(vocabularyId, status);
+            } catch (RuntimeException ignored) {
             }
+            boolean finalSaved = saved;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                isSavingProgress = false;
+                setMarkingControlsEnabled(true);
+                if (!finalSaved) {
+                    Toast.makeText(this, R.string.flashcard_error_save, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (AppConstants.STATUS_LEARNED.equals(status)) {
+                    learnedIds.add(vocabularyId);
+                    reviewIds.remove(vocabularyId);
+                } else {
+                    reviewIds.add(vocabularyId);
+                    learnedIds.remove(vocabularyId);
+                }
+                if (cardIndex >= studyCards.size() - 1) {
+                    isCompleted = true;
+                } else {
+                    currentIndex = cardIndex + 1;
+                    isFlipped = false;
+                }
+                displayData();
+            });
         });
-        if (currentIndex >= studyCards.size() - 1) {
-            isCompleted = true;
-        } else {
-            currentIndex++;
-            isFlipped = false;
-        }
-        displayData();
+    }
+
+    private void setMarkingControlsEnabled(boolean enabled) {
+        btnMarkLearned.setEnabled(enabled);
+        btnMarkReview.setEnabled(enabled);
+        cardFlashcard.setEnabled(enabled);
     }
 
     private void restartReviewCards() {
@@ -510,6 +544,6 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         if (ttsHelper != null) {
             ttsHelper.release();
         }
-        executor.shutdownNow();
+        executor.shutdown();
     }
 }

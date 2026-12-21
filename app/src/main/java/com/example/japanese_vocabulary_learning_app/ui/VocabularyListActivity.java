@@ -19,6 +19,7 @@ import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.adapter.VocabularyAdapter;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
+import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 import com.google.android.material.chip.Chip;
@@ -27,8 +28,10 @@ import com.google.android.material.textfield.TextInputEditText;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -53,6 +56,7 @@ public class VocabularyListActivity extends AppCompatActivity {
     private String currentQuery = "";
     private final List<Lesson> availableLessons = new ArrayList<>();
     private final Set<Integer> favoriteIds = new HashSet<>();
+    private final Map<Integer, String> progressStatuses = new HashMap<>();
     private final AtomicInteger searchToken = new AtomicInteger(0);
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private boolean hasLoadedOnce;
@@ -154,6 +158,7 @@ public class VocabularyListActivity extends AppCompatActivity {
             try {
                 List<Lesson> lessons = databaseHelper.getLessonsByLevel(selectedLevel);
                 Set<Integer> favorites = fetchFavoriteIds();
+                Map<Integer, String> statuses = fetchProgressStatuses();
                 List<Vocabulary> words = databaseHelper.searchVocabulary(currentQuery, selectedLevel, selectedLessonId);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
@@ -164,6 +169,8 @@ public class VocabularyListActivity extends AppCompatActivity {
                     availableLessons.addAll(lessons);
                     favoriteIds.clear();
                     favoriteIds.addAll(favorites);
+                    progressStatuses.clear();
+                    progressStatuses.putAll(statuses);
                     renderLessonChips();
                     updateHeaderTitle();
                     displayVocabulary(words);
@@ -252,13 +259,16 @@ public class VocabularyListActivity extends AppCompatActivity {
         executor.execute(() -> {
             try {
                 Set<Integer> favorites = fetchFavoriteIds();
+                Map<Integer, String> statuses = fetchProgressStatuses();
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
                     favoriteIds.clear();
                     favoriteIds.addAll(favorites);
-                    adapter.updateFavorites(favoriteIds);
+                    progressStatuses.clear();
+                    progressStatuses.putAll(statuses);
+                    adapter.updateState(favoriteIds, progressStatuses);
                 });
             } catch (RuntimeException ignored) {
             }
@@ -282,7 +292,7 @@ public class VocabularyListActivity extends AppCompatActivity {
                     }
                     favoriteIds.clear();
                     favoriteIds.addAll(favorites);
-                    adapter.updateFavorites(favoriteIds);
+                    adapter.updateState(favoriteIds, progressStatuses);
                 });
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> Toast.makeText(this, R.string.vocab_error_favorite, Toast.LENGTH_SHORT).show());
@@ -298,11 +308,19 @@ public class VocabularyListActivity extends AppCompatActivity {
         return ids;
     }
 
+    private Map<Integer, String> fetchProgressStatuses() {
+        Map<Integer, String> statuses = new HashMap<>();
+        for (LearningProgress record : databaseHelper.getLearningProgress()) {
+            statuses.put(record.getVocabularyId(), record.getStatus());
+        }
+        return statuses;
+    }
+
     private void displayVocabulary(List<Vocabulary> words) {
         if (isFinishing() || isDestroyed()) {
             return;
         }
-        adapter.submitData(words, favoriteIds);
+        adapter.submitData(words, favoriteIds, progressStatuses);
         boolean isEmpty = words.isEmpty();
         rvVocabulary.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
         tvEmptyVocabulary.setVisibility(isEmpty ? View.VISIBLE : View.GONE);

@@ -70,6 +70,19 @@
                         android:textSize="@dimen/text_caption" />
 
                     <TextView
+                        android:id="@+id/tvLearningStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_flashcard_chip"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
+                        android:text="@string/vocab_status_new"
+                        android:textColor="@color/kotoba_text_secondary"
+                        android:textSize="@dimen/text_caption"
+                        android:textStyle="bold" />
+
+                    <TextView
                         android:id="@+id/tvJapanese"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

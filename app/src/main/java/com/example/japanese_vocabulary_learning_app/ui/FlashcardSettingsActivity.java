@@ -3,6 +3,7 @@ package com.example.japanese_vocabulary_learning_app.ui;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -13,6 +14,7 @@ import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
+import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.materialswitch.MaterialSwitch;
@@ -29,10 +31,13 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
     private MaterialButtonToggleGroup toggleOrder;
     private MaterialButtonToggleGroup toggleLimit;
     private MaterialButtonToggleGroup toggleFront;
+    private View cardReviewOnly;
     private MaterialSwitch switchReviewOnly;
     private MaterialButton btnStartStudy;
 
     private DatabaseHelper databaseHelper;
+    private boolean isDueMode;
+    private int availableCardCount;
     private String selectedLevel;
     private Lesson selectedLesson;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -54,7 +59,16 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
         loadData();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadData();
+    }
+
     private void readIntentExtras() {
+        isDueMode = AppConstants.STUDY_MODE_DUE.equals(
+                getIntent().getStringExtra(AppConstants.EXTRA_STUDY_MODE)
+        );
         selectedLevel = getIntent().getStringExtra(AppConstants.EXTRA_LEVEL);
         selectedLesson = readLessonExtra();
         if ((selectedLevel == null || selectedLevel.trim().isEmpty()) && selectedLesson != null) {
@@ -82,10 +96,14 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
         toggleOrder = findViewById(R.id.toggleOrder);
         toggleLimit = findViewById(R.id.toggleLimit);
         toggleFront = findViewById(R.id.toggleFront);
+        cardReviewOnly = findViewById(R.id.cardReviewOnly);
         switchReviewOnly = findViewById(R.id.switchReviewOnly);
         btnStartStudy = findViewById(R.id.btnStartStudy);
 
-        if (selectedLesson != null) {
+        if (isDueMode) {
+            tvSummaryTitle.setText(R.string.flashcard_due_title);
+            cardReviewOnly.setVisibility(View.GONE);
+        } else if (selectedLesson != null) {
             String lessonTitle = getString(
                     R.string.flashcard_deck_lesson_title_format,
                     selectedLesson.getLevel(),
@@ -109,9 +127,14 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
     private void loadData() {
         executor.execute(() -> {
             try {
-                int count = selectedLesson != null
-                        ? databaseHelper.getVocabularyByLesson(selectedLesson.getId()).size()
-                        : databaseHelper.getVocabularyByLevel(selectedLevel).size();
+                int count;
+                if (isDueMode) {
+                    count = databaseHelper.getDueVocabulary(StudyDate.today()).size();
+                } else if (selectedLesson != null) {
+                    count = databaseHelper.getVocabularyByLesson(selectedLesson.getId()).size();
+                } else {
+                    count = databaseHelper.getVocabularyByLevel(selectedLevel).size();
+                }
                 runOnUiThread(() -> displayData(count));
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> Toast.makeText(this, R.string.flashcard_error_load, Toast.LENGTH_SHORT).show());
@@ -123,19 +146,33 @@ public class FlashcardSettingsActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) {
             return;
         }
+        availableCardCount = cardCount;
         tvSummaryCount.setText(getString(R.string.flashcard_deck_count_format, cardCount));
+        btnStartStudy.setEnabled(cardCount > 0);
     }
 
     private void openStudySession() {
+        if (availableCardCount <= 0) {
+            Toast.makeText(
+                    this,
+                    isDueMode ? R.string.flashcard_due_empty : R.string.flashcard_study_empty,
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
         boolean shuffle = toggleOrder.getCheckedButtonId() == R.id.btnOrderShuffle;
         int limit = getSelectedLimit();
         boolean frontMeaning = toggleFront.getCheckedButtonId() == R.id.btnFrontMeaning;
-        boolean reviewOnly = switchReviewOnly.isChecked();
+        boolean reviewOnly = !isDueMode && switchReviewOnly.isChecked();
 
         Intent intent = new Intent(this, FlashcardStudyActivity.class);
-        intent.putExtra(AppConstants.EXTRA_LEVEL, selectedLevel);
-        if (selectedLesson != null) {
-            intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
+        if (isDueMode) {
+            intent.putExtra(AppConstants.EXTRA_STUDY_MODE, AppConstants.STUDY_MODE_DUE);
+        } else {
+            intent.putExtra(AppConstants.EXTRA_LEVEL, selectedLevel);
+            if (selectedLesson != null) {
+                intent.putExtra(AppConstants.EXTRA_LESSON, selectedLesson);
+            }
         }
         intent.putExtra(AppConstants.EXTRA_SHUFFLE, shuffle);
         intent.putExtra(AppConstants.EXTRA_LIMIT, limit);

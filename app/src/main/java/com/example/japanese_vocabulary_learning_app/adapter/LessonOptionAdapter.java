@@ -24,10 +24,12 @@ public class LessonOptionAdapter extends RecyclerView.Adapter<LessonOptionAdapte
     public static class LessonItem {
         private final Lesson lesson;
         private final int wordCount;
+        private final int learnedCount;
 
-        public LessonItem(Lesson lesson, int wordCount) {
+        public LessonItem(Lesson lesson, int wordCount, int learnedCount) {
             this.lesson = lesson;
             this.wordCount = wordCount;
+            this.learnedCount = learnedCount;
         }
 
         public Lesson getLesson() {
@@ -36,6 +38,10 @@ public class LessonOptionAdapter extends RecyclerView.Adapter<LessonOptionAdapte
 
         public int getWordCount() {
             return wordCount;
+        }
+
+        public int getLearnedCount() {
+            return learnedCount;
         }
     }
 
@@ -92,7 +98,11 @@ public class LessonOptionAdapter extends RecyclerView.Adapter<LessonOptionAdapte
             tvLessonOrder.setText(String.valueOf(lesson.getSortOrder()));
             tvLessonNumber.setText(context.getString(R.string.vocab_lesson_number_format, lesson.getSortOrder()));
             tvLessonName.setText(lesson.getName());
-            tvLessonWordCount.setText(context.getString(R.string.vocab_word_count_format, item.getWordCount()));
+            tvLessonWordCount.setText(context.getString(
+                    R.string.vocab_lesson_progress_format,
+                    item.getLearnedCount(),
+                    item.getWordCount()
+            ));
             itemView.setOnClickListener(view -> listener.onLessonClick(lesson));
         }
     }

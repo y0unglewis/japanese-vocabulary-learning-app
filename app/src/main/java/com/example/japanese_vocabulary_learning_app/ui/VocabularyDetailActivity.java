@@ -10,10 +10,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.database.DatabaseHelper;
+import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
 import com.example.japanese_vocabulary_learning_app.util.JapaneseTtsHelper;
 import com.google.android.material.button.MaterialButton;
@@ -27,6 +29,7 @@ public class VocabularyDetailActivity extends AppCompatActivity {
     private ImageButton btnBack;
     private ImageButton btnFavorite;
     private ImageButton btnSpeak;
+    private TextView tvLearningStatus;
     private TextView tvJapanese;
     private TextView tvHiragana;
     private TextView tvMeaning;
@@ -79,6 +82,7 @@ public class VocabularyDetailActivity extends AppCompatActivity {
         btnBack = findViewById(R.id.btnBack);
         btnFavorite = findViewById(R.id.btnFavorite);
         btnSpeak = findViewById(R.id.btnSpeak);
+        tvLearningStatus = findViewById(R.id.tvLearningStatus);
         tvJapanese = findViewById(R.id.tvJapanese);
         tvHiragana = findViewById(R.id.tvHiragana);
         tvMeaning = findViewById(R.id.tvMeaning);
@@ -121,11 +125,38 @@ public class VocabularyDetailActivity extends AppCompatActivity {
         executor.execute(() -> {
             try {
                 boolean favorite = databaseHelper.isFavorite(vocabulary.getId());
-                runOnUiThread(() -> updateFavoriteUi(favorite));
+                String learningStatus = null;
+                for (LearningProgress record : databaseHelper.getLearningProgress()) {
+                    if (record.getVocabularyId() == vocabulary.getId()) {
+                        learningStatus = record.getStatus();
+                        break;
+                    }
+                }
+                String finalStatus = learningStatus;
+                runOnUiThread(() -> {
+                    updateFavoriteUi(favorite);
+                    updateLearningStatusUi(finalStatus);
+                });
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> Toast.makeText(this, R.string.vocab_error_load, Toast.LENGTH_SHORT).show());
             }
         });
+    }
+
+    private void updateLearningStatusUi(String status) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (AppConstants.STATUS_LEARNED.equals(status)) {
+            tvLearningStatus.setText(R.string.vocab_status_learned);
+            tvLearningStatus.setTextColor(ContextCompat.getColor(this, R.color.kotoba_success));
+        } else if (AppConstants.STATUS_REVIEW.equals(status)) {
+            tvLearningStatus.setText(R.string.vocab_status_review);
+            tvLearningStatus.setTextColor(ContextCompat.getColor(this, R.color.kotoba_primary_dark));
+        } else {
+            tvLearningStatus.setText(R.string.vocab_status_new);
+            tvLearningStatus.setTextColor(ContextCompat.getColor(this, R.color.kotoba_text_secondary));
+        }
     }
 
     private void toggleFavorite() {
