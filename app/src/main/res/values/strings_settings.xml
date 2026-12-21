@@ -18,4 +18,5 @@
     <string name="settings_about_desc">Ứng dụng học từ vựng offline</string>
     <string name="settings_about_body">Kotoba — ứng dụng học từ vựng tiếng Nhật N5–N4. Dữ liệu học được lưu trên thiết bị bằng SQLite. Không cần tài khoản hoặc Internet.\nNhóm 19 — Lập trình di động.</string>
     <string name="settings_close">Đóng</string>
+    <string name="settings_cancel">Hủy</string>
 </resources>
