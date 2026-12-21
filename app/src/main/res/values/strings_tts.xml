@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tts_cd_speak">Phát âm từ vựng tiếng Nhật</string>
+    <string name="tts_error_unavailable">Thiết bị chưa cài giọng đọc tiếng Nhật ngoại tuyến.</string>
+    <string name="tts_error_speak">Không thể phát âm từ vựng này.</string>
+    <string name="tts_error_empty">Không có nội dung tiếng Nhật để phát âm.</string>
+</resources>
