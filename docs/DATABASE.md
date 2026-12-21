@@ -38,6 +38,7 @@ Import database.DatabaseHelper, model.* và AppConstants từ package com.exampl
 | getStudyDates() | ArrayList<String>; ngày khác nhau theo thứ tự tăng dần |
 | getStudyDatesBetween(String startDate, String endDate) | ArrayList<String>; mốc đầu/cuối đều bao gồm |
 | getLearningProgress() | ArrayList<LearningProgress>; mỗi từ tối đa một dòng |
+| getDueVocabulary(String studyDate) | ArrayList<Vocabulary>; danh sách từ đến hạn ôn vào ngày yyyy-MM-dd (review trước, learned đủ 3 ngày lịch sau) |
 | getVocabularyCount(), getLearnedCount(), getReviewCount() | int; đếm từ khác nhau, chưa học = tổng - learned - review |
 | saveQuizResult(QuizResult result) | boolean; lưu cùng ID+nội dung trả true và không thêm dòng; cùng ID nội dung khác trả false |
 | getQuizResultById(String id) | QuizResult hoặc null |
@@ -66,6 +67,25 @@ Màn nhận kiểm tra kiểu/null; trạng thái favorite luôn đọc lại t�
 - Daily Goal dùng SharedPreferences hiện có với `AppConstants.KEY_DAILY_GOAL`, mặc định 10; chỉ nhận 10/20/30. Home giữ số thực kể cả vượt mục tiêu, thanh tiến độ tối đa 100%.
 - TV3 đọc `getStudyDates()` cho streak dài nhất và `getStudyDatesBetween(startDate, endDate)` cho tuần; không tự ghi bảng hoặc dùng last_studied_at để suy ra các ngày đã mất. Streak hiện tại kết thúc hôm nay hoặc hôm qua nếu hôm nay chưa học, bỏ lỡ trọn một ngày thì về 0.
 
+## Từ cần ôn đến hạn & Hợp đồng Issue #38 (#37)
+
+- **API dùng chung:** `public ArrayList<Vocabulary> getDueVocabulary(String studyDate)` trong `DatabaseHelper`. `studyDate` dùng định dạng `yyyy-MM-dd` (lấy ngày hiện tại qua `StudyDate.today()`). Ngày không hợp lệ (`null`, rỗng, sai định dạng, ngày không tồn tại) ném `IllegalArgumentException`; lỗi SQLite được truyền ra ngoài, không nuốt thành danh sách rỗng giả. Giữ nguyên `DB_VERSION = 2` và schema hiện có.
+- **Quy tắc ôn cố định 3 ngày lịch:** tách trong helper `util.DueReviewSchedule`, tái sử dụng `StudyDate.fromTimestamp()` và `StudyDate.dayNumber()` theo ngày lịch địa phương (không tính cứng 72 giờ):
+  - Từ chưa học (chưa có dòng trong `learning_progress`): không thuộc danh sách đến hạn.
+  - `AppConstants.STATUS_REVIEW`: đến hạn ngay, kể cả vừa đánh dấu trong ngày.
+  - `AppConstants.STATUS_LEARNED`: đến hạn khi `ngày_địa_phương(last_studied_at) + 3 <= studyDate` (ví dụ: học ngày `2026-12-21` thì chưa đến hạn `2026-12-23`, đến hạn từ `2026-12-24`; xử lý đúng qua tháng, năm nhuận và năm mới).
+- **Thứ tự ưu tiên và không trùng lặp:** một truy vấn SQL `JOIN` duy nhất giữa `vocabulary` và `learning_progress` (`AS progress`), tái sử dụng `readVocabulary(cursor)`. Nhóm `STATUS_REVIEW` đứng trước `STATUS_LEARNED` đến hạn; trong mỗi nhóm sắp xếp `last_studied_at ASC`, nếu bằng nhau sắp xếp `vocabulary.id ASC`. Vì `learning_progress.vocabulary_id` là khóa chính nên không có ID trùng.
+- **Hợp đồng Intent cho Issue #38:**
+  - `AppConstants.EXTRA_STUDY_MODE = "extra_study_mode"`
+  - `AppConstants.STUDY_MODE_DUE = "due"`
+  - Khi bấm **Ôn tập hôm nay** trên Home, `HomeActivity` mở `FlashcardDeckActivity` kèm `intent.putExtra(AppConstants.EXTRA_STUDY_MODE, AppConstants.STUDY_MODE_DUE)`.
+  - Không ghi đè `AppConstants.EXTRA_REVIEW_ONLY` hoặc các extra cũ.
+  - Home và luồng ôn tập Issue #38 phải dùng chung `DatabaseHelper.getDueVocabulary(StudyDate.today())`, không triển khai quy tắc ôn thứ hai.
+- **Phân biệt ba chỉ số:**
+  - `getReviewCount()`: tổng số từ hiện có trạng thái `STATUS_REVIEW` (không gồm từ `STATUS_LEARNED` đã đến hạn).
+  - `getDueVocabulary(studyDate).size()`: tổng số từ cần ôn đến hạn trong ngày `studyDate` (`STATUS_REVIEW` + `STATUS_LEARNED` đủ 3 ngày lịch).
+  - `getDailyStudiedCount(studyDate)` (Daily Goal): số lượng từ khác nhau đã được người dùng chủ động lưu học hợp lệ (`learned` hoặc `review`) trong ngày `studyDate`; học lặp cùng một từ trong ngày không cộng trùng.
+
 ## TV3 — Quiz / History / Progress
 
 Chọn bài hoặc cả level, dùng getVocabularyByLesson/getVocabularyByLevel. Tạo câu hỏi/đáp án từ các từ có thật; giới hạn số câu không vượt số từ; tránh đáp án trùng. UUID.randomUUID().toString() tạo một ID phiên khi bắt đầu, giữ trong savedInstanceState. Chốt finishedAt một lần khi hoàn thành. lessonId null = cả cấp độ. Ví dụ:
@@ -80,4 +100,4 @@ Truyền QuizResult qua AppConstants.EXTRA_QUIZ_RESULT. Xem lại câu sai trong
 
 ## Kiểm thử
 
-DatabaseHelperTest sử dụng SQLite in-memory riêng: seed, search, favorite, progress, quiz idempotency/validation. QuizResultTest kiểm tra tính phần trăm. Chạy `./gradlew :app:testDebugUnitTest`, `./gradlew :app:connectedDebugAndroidTest` trên emulator. Thêm test thực tế tắt/mở app để xác nhận lưu file. DailyStudyLogTest bổ sung kiểm thử migration v1 → v2, trùng từ/ngày, qua năm, transaction rollback và dữ liệu giữ sau mở lại. Chạy trên emulator; không đánh dấu PASS nếu chưa chạy.
+DatabaseHelperTest sử dụng SQLite in-memory riêng: seed, search, favorite, progress, quiz idempotency/validation. QuizResultTest kiểm tra tính phần trăm. Chạy `./gradlew :app:testDebugUnitTest`, `./gradlew :app:connectedDebugAndroidTest` trên emulator. Thêm test thực tế tắt/mở app để xác nhận lưu file. DailyStudyLogTest bổ sung kiểm thử migration v1 → v2, trùng từ/ngày, qua năm, transaction rollback và dữ liệu giữ sau mở lại. DueReviewScheduleTest (unit test) kiểm thử quy tắc 3 ngày lịch, biên tháng/năm nhuận/năm mới và ngày không hợp lệ. DueVocabularyTest (instrumented test) kiểm thử getDueVocabulary() với từ chưa học, review, learned, chuyển đổi trạng thái, thứ tự ưu tiên không trùng ID, ngày lỗi và bảo toàn Daily Goal/Favorites/Quiz. Chạy trên emulator; không đánh dấu PASS nếu chưa chạy.

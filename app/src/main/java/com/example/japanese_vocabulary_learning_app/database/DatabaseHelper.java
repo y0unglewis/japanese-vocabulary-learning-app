@@ -12,6 +12,7 @@ import com.example.japanese_vocabulary_learning_app.model.LearningProgress;
 import com.example.japanese_vocabulary_learning_app.model.Lesson;
 import com.example.japanese_vocabulary_learning_app.model.QuizResult;
 import com.example.japanese_vocabulary_learning_app.model.Vocabulary;
+import com.example.japanese_vocabulary_learning_app.util.DueReviewSchedule;
 import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 
 import java.text.Normalizer;
@@ -290,6 +291,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
         }
         return progressRecords;
+    }
+
+    // Danh sách từ đến hạn ôn vào studyDate: review trước, sau đó learned đủ 3 ngày lịch.
+    public ArrayList<Vocabulary> getDueVocabulary(String studyDate) {
+        long targetDayNumber = DueReviewSchedule.validateStudyDate(studyDate);
+        ArrayList<Vocabulary> dueVocabulary = new ArrayList<>();
+        String sql = "SELECT vocabulary.*, progress.status AS progress_status, "
+                + "progress.last_studied_at AS progress_last_studied_at "
+                + "FROM vocabulary "
+                + "JOIN learning_progress AS progress ON vocabulary.id = progress.vocabulary_id "
+                + "ORDER BY CASE WHEN progress.status = ? THEN 0 ELSE 1 END ASC, "
+                + "progress.last_studied_at ASC, vocabulary.id ASC";
+        try (Cursor cursor = getReadableDatabase().rawQuery(sql,
+                new String[]{AppConstants.STATUS_REVIEW})) {
+            while (cursor.moveToNext()) {
+                String status = getStringFromCursor(cursor, "progress_status");
+                long lastStudiedAt = getLongFromCursor(cursor, "progress_last_studied_at");
+                if (DueReviewSchedule.isDueForDay(status, lastStudiedAt, targetDayNumber)) {
+                    dueVocabulary.add(readVocabulary(cursor));
+                }
+            }
+        }
+        return dueVocabulary;
     }
 
     public int getVocabularyCount() {

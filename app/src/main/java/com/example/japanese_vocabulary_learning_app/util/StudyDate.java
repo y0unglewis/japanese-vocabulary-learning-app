@@ -21,6 +21,9 @@ public final class StudyDate {
 
     // Chuyển ngày lịch thành số ngày liên tục, không phụ thuộc DST.
     public static long dayNumber(String date) {
+        if (date == null) {
+            throw new IllegalArgumentException("Invalid study date: null");
+        }
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         format.setTimeZone(TimeZone.getTimeZone("UTC"));
         format.setLenient(false);

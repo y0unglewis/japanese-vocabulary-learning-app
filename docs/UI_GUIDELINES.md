@@ -16,7 +16,7 @@
 
 TV1 thiết lập theme/resource, TV2/TV3 dùng lại. File/layout riêng đặt tên theo module. Không ghi đè component của người khác. Figma và XML cần tương ứng; nếu thay thiết kế, ghi rõ trong PR. Không tuyên bố UI hoàn chỉnh nếu chưa chạy thực tế.
 
-## UI Polish — Ref #37
+## UI Polish — Ref #9
 
 - Giữ Home hiện tại làm mẫu. Các màn cấp chính dùng `NavigationHelper.bind()` để áp dụng chiều cao tối thiểu 76dp, icon 24dp, bộ icon Home và typography/tint giống Home; không tạo menu mới hoặc đổi ID. Màn con giữ nút Back, không thêm tab tùy ý.
 - Onboarding dùng cùng kích thước minh họa, indicator ba bước và nút chính full-width. Favorites và Settings dùng header, card, khoảng cách và màu Kotoba chung. Tham khảo ảnh AI trên Figma `00 - References` (board 6:5, 6:6, 6:7), không sử dụng ảnh board như UI thực tế.
