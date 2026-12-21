@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="due_review_title">Ôn tập hôm nay</string>
+    <string name="due_review_count">%1$d từ đến hạn</string>
+    <string name="due_review_available_desc">Ưu tiên từ cần ôn và từ đã học đủ 3 ngày trước.</string>
+    <string name="due_review_action">Ôn tập hôm nay</string>
+    <string name="due_review_empty_count">0 từ đến hạn</string>
+    <string name="due_review_empty_desc">Hôm nay chưa có từ cần ôn. Hãy học thêm từ mới để tiếp tục.</string>
+    <string name="due_review_browse">Học từ vựng</string>
+    <string name="due_review_loading">Đang kiểm tra từ cần ôn hôm nay…</string>
+    <string name="due_review_error">Không tải được danh sách từ cần ôn.</string>
+    <string name="due_review_retry">Thử lại</string>
+</resources>

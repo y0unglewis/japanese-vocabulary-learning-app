@@ -31,4 +31,7 @@ public final class AppConstants {
     public static final String KEY_DEFAULT_SHUFFLE = "default_shuffle";
     public static final String KEY_DAILY_GOAL = "daily_goal";
     public static final int DEFAULT_DAILY_GOAL = 10;
+
+    public static final String EXTRA_STUDY_MODE = "extra_study_mode";
+    public static final String STUDY_MODE_DUE = "due";
 }

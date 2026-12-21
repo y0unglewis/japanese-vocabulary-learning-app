@@ -10,6 +10,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.example.japanese_vocabulary_learning_app.AppConstants;
 import com.example.japanese_vocabulary_learning_app.R;
@@ -20,6 +21,7 @@ import com.example.japanese_vocabulary_learning_app.util.DailyWordSelector;
 import com.example.japanese_vocabulary_learning_app.util.NavigationHelper;
 import com.example.japanese_vocabulary_learning_app.util.StudyDate;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.util.concurrent.ExecutorService;
@@ -43,6 +45,14 @@ public class HomeActivity extends AppCompatActivity {
     private String requestedGoalDate;
     private int dailyGoalRequest;
     private boolean dailyGoalLoading;
+    private TextView dueReviewCount;
+    private TextView dueReviewStatus;
+    private MaterialButton dueReviewAction;
+    private MaterialButton dueReviewBrowse;
+    private MaterialButton dueReviewRetry;
+    private String requestedDueDate;
+    private int dueReviewRequest;
+    private boolean dueReviewLoading;
     private Vocabulary dailyWord;
     private String requestedWordDate;
     private int dailyWordRequest;
@@ -76,6 +86,8 @@ public class HomeActivity extends AppCompatActivity {
         requestedWordDate = null;
         requestedGoalDate = null;
         dailyGoalLoading = false;
+        requestedDueDate = null;
+        dueReviewLoading = false;
         dailyGoalTarget = DailyGoal.normalizeTarget(getSharedPreferences(
                 AppConstants.PREF_SETTINGS, MODE_PRIVATE).getInt(
                 AppConstants.KEY_DAILY_GOAL, AppConstants.DEFAULT_DAILY_GOAL));
@@ -89,6 +101,7 @@ public class HomeActivity extends AppCompatActivity {
         dailyHandler.removeCallbacks(dailyRefresh);
         dailyWordRequest++;
         dailyGoalRequest++;
+        dueReviewRequest++;
         super.onPause();
     }
 
@@ -111,6 +124,14 @@ public class HomeActivity extends AppCompatActivity {
         dailyGoalCount = findViewById(R.id.home_daily_goal_count);
         dailyGoalStatus = findViewById(R.id.home_daily_goal_status);
         dailyGoalProgress = findViewById(R.id.home_daily_goal_progress);
+        dueReviewCount = findViewById(R.id.home_due_review_count);
+        dueReviewStatus = findViewById(R.id.home_due_review_status);
+        dueReviewAction = findViewById(R.id.home_due_review_action);
+        dueReviewBrowse = findViewById(R.id.home_due_review_browse);
+        dueReviewRetry = findViewById(R.id.home_due_review_retry);
+        dueReviewAction.setOnClickListener(view -> openDueReview());
+        dueReviewBrowse.setOnClickListener(view -> bottomNavigation.setSelectedItemId(R.id.nav_vocabulary));
+        dueReviewRetry.setOnClickListener(view -> retryDueReview());
     }
 
     private void setupNavigation() {
@@ -145,7 +166,88 @@ public class HomeActivity extends AppCompatActivity {
     private void refreshDailyContent() {
         String today = StudyDate.today();
         if (!today.equals(requestedWordDate)) loadDailyWord(today);
+        if (!today.equals(requestedDueDate)) loadDueReview(today);
         loadDailyGoal(today);
+    }
+
+    private void retryDueReview() {
+        requestedDueDate = null;
+        loadDueReview(StudyDate.today());
+    }
+
+    private void loadDueReview(String date) {
+        if (dueReviewLoading && date.equals(requestedDueDate)) return;
+        requestedDueDate = date;
+        dueReviewLoading = true;
+        int request = ++dueReviewRequest;
+        showDueReviewLoading();
+        executor.execute(() -> {
+            try {
+                int dueCount = databaseHelper.getDueVocabulary(date).size();
+                runOnUiThread(() -> {
+                    if (!isCurrentDueRequest(date, request)) return;
+                    dueReviewLoading = false;
+                    displayDueReview(dueCount);
+                });
+            } catch (RuntimeException exception) {
+                runOnUiThread(() -> {
+                    if (!isCurrentDueRequest(date, request)) return;
+                    dueReviewLoading = false;
+                    showDueReviewError();
+                });
+            }
+        });
+    }
+
+    private boolean isCurrentDueRequest(String date, int request) {
+        return resumed && !isFinishing() && !isDestroyed()
+                && dueReviewRequest == request && date.equals(StudyDate.today());
+    }
+
+    private void showDueReviewLoading() {
+        dueReviewCount.setVisibility(View.GONE);
+        dueReviewAction.setVisibility(View.GONE);
+        dueReviewBrowse.setVisibility(View.GONE);
+        dueReviewRetry.setVisibility(View.GONE);
+        dueReviewStatus.setText(R.string.due_review_loading);
+        dueReviewStatus.setTextColor(ContextCompat.getColor(this, R.color.kotoba_text_secondary));
+    }
+
+    private void displayDueReview(int dueCount) {
+        dueReviewCount.setVisibility(View.VISIBLE);
+        dueReviewRetry.setVisibility(View.GONE);
+        dueReviewStatus.setTextColor(ContextCompat.getColor(this, R.color.kotoba_text_secondary));
+        if (dueCount > 0) {
+            dueReviewCount.setText(getString(R.string.due_review_count, dueCount));
+            dueReviewStatus.setText(R.string.due_review_available_desc);
+            dueReviewAction.setVisibility(View.VISIBLE);
+            dueReviewBrowse.setVisibility(View.GONE);
+        } else {
+            dueReviewCount.setText(R.string.due_review_empty_count);
+            dueReviewStatus.setText(R.string.due_review_empty_desc);
+            dueReviewAction.setVisibility(View.GONE);
+            dueReviewBrowse.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void showDueReviewError() {
+        dueReviewCount.setVisibility(View.GONE);
+        dueReviewAction.setVisibility(View.GONE);
+        dueReviewBrowse.setVisibility(View.GONE);
+        dueReviewStatus.setText(R.string.due_review_error);
+        dueReviewStatus.setTextColor(ContextCompat.getColor(this, R.color.kotoba_error));
+        dueReviewRetry.setVisibility(View.VISIBLE);
+    }
+
+    private void openDueReview() {
+        // Hợp đồng Issue #38: gửi chế độ due để màn Flashcard tiếp nhận và dùng chung getDueVocabulary().
+        Intent intent = new Intent(this, FlashcardDeckActivity.class);
+        intent.putExtra(AppConstants.EXTRA_STUDY_MODE, AppConstants.STUDY_MODE_DUE);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException exception) {
+            Toast.makeText(this, R.string.feature_not_ready, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void loadDailyGoal(String date) {
