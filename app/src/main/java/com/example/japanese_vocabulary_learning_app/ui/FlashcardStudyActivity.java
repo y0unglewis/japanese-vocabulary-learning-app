@@ -122,6 +122,15 @@ public class FlashcardStudyActivity extends AppCompatActivity {
         PENDING_SAVE_RESULTS.clear();
     }
 
+    void setPendingSaveForTest(String saveId, int vocabularyId, int cardIndex, String status) {
+        pendingSaveId = saveId;
+        pendingVocabularyId = vocabularyId;
+        pendingCardIndex = cardIndex;
+        pendingStatus = status;
+        isSavingProgress = true;
+        setMarkingControlsEnabled(false);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -314,12 +323,19 @@ public class FlashcardStudyActivity extends AppCompatActivity {
                         String expectedSaveId = pendingSaveId;
                         // Xếp rào sau thao tác ghi trước đó trên cùng single-thread writer để không ghi trùng DB.
                         DatabaseHelper.getWriteExecutor().execute(
-                                () -> runOnUiThread(() -> applyPendingSaveIfReady(expectedSaveId))
+                                () -> runOnUiThread(() -> applyPendingSaveIfReady(expectedSaveId, true))
                         );
                     }
                 });
             } catch (RuntimeException exception) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (isSavingProgress) {
+                        clearPendingSaveState();
+                        setMarkingControlsEnabled(true);
+                    }
                     studyCards.clear();
                     displayData();
                     Toast.makeText(this, R.string.flashcard_error_load, Toast.LENGTH_SHORT).show();
@@ -513,24 +529,29 @@ public class FlashcardStudyActivity extends AppCompatActivity {
             } catch (RuntimeException ignored) {
             }
             PENDING_SAVE_RESULTS.put(saveId, saved);
-            runOnUiThread(() -> applyPendingSaveIfReady(saveId));
+            runOnUiThread(() -> applyPendingSaveIfReady(saveId, false));
         });
     }
 
-    private void applyPendingSaveIfReady(String saveId) {
+    private void applyPendingSaveIfReady(String saveId, boolean clearIfMissing) {
         if (isFinishing() || isDestroyed() || !cardsLoaded || saveId == null || !saveId.equals(pendingSaveId)) {
             return;
         }
         Boolean saved = PENDING_SAVE_RESULTS.remove(saveId);
         if (saved == null) {
+            if (!clearIfMissing) {
+                return;
+            }
+            // Sau khi rào ghi đã chạy xong mà vẫn mất kết quả (ví dụ tiến trình bị hủy), mở khóa lại mà không ghi trùng hay giả lập thành công.
+            clearPendingSaveState();
+            setMarkingControlsEnabled(true);
+            displayData();
             return;
         }
         int vocabularyId = pendingVocabularyId;
         int cardIndex = pendingCardIndex;
         String status = pendingStatus;
-        pendingSaveId = null;
-        pendingStatus = null;
-        isSavingProgress = false;
+        clearPendingSaveState();
         setMarkingControlsEnabled(true);
 
         if (!saved) {
@@ -552,6 +573,14 @@ public class FlashcardStudyActivity extends AppCompatActivity {
             isFlipped = false;
         }
         displayData();
+    }
+
+    private void clearPendingSaveState() {
+        pendingSaveId = null;
+        pendingVocabularyId = -1;
+        pendingCardIndex = 0;
+        pendingStatus = null;
+        isSavingProgress = false;
     }
 
     private void setMarkingControlsEnabled(boolean enabled) {

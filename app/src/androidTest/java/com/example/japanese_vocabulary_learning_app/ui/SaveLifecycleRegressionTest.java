@@ -188,6 +188,95 @@ public class SaveLifecycleRegressionTest {
         }
     }
 
+    @Test
+    public void flashcardStudyActivityRecoversWhenPendingSaveResultIsLostOnRestore() throws Exception {
+        Lesson lesson = databaseHelper.getLessonById(2);
+        int targetWordId = databaseHelper.getVocabularyByLesson(lesson.getId()).get(0).getId();
+        String today = StudyDate.today();
+        ProgressSnapshot priorProgress = snapshotProgress(targetWordId);
+        Long priorDailyStudiedAt = snapshotDailyLog(targetWordId, today);
+        int dailyCountBefore = databaseHelper.getDailyStudiedCount(today);
+
+        Intent intent = new Intent(context, FlashcardStudyActivity.class);
+        intent.putExtra(AppConstants.EXTRA_LEVEL, AppConstants.LEVEL_N5);
+        intent.putExtra(AppConstants.EXTRA_LESSON, lesson);
+        intent.putExtra(AppConstants.EXTRA_SHUFFLE, false);
+        intent.putExtra(AppConstants.EXTRA_LIMIT, 2);
+        intent.putExtra(AppConstants.EXTRA_FRONT_MEANING, false);
+        intent.putExtra(AppConstants.EXTRA_REVIEW_ONLY, false);
+
+        try (ActivityScenario<FlashcardStudyActivity> scenario = ActivityScenario.launch(intent)) {
+            waitForFlashcardReady(scenario);
+
+            scenario.onActivity(activity -> {
+                activity.findViewById(R.id.cardFlashcardContent).performClick();
+                assertEquals(View.VISIBLE, activity.findViewById(R.id.layoutBack).getVisibility());
+
+                // Giả lập tiến trình bị hủy làm mất PENDING_SAVE_RESULTS nhưng savedInstanceState vẫn giữ token đang lưu.
+                activity.setPendingSaveForTest("lost-pending-save-token", targetWordId, 0, AppConstants.STATUS_LEARNED);
+                assertFalse("btnClose must be disabled while pending save is active",
+                        activity.findViewById(R.id.btnClose).isEnabled());
+                assertFalse("btnMarkLearned must be disabled while pending save is active",
+                        activity.findViewById(R.id.btnMarkLearned).isEnabled());
+                assertFalse("btnMarkReview must be disabled while pending save is active",
+                        activity.findViewById(R.id.btnMarkReview).isEnabled());
+                assertFalse("cardFlashcard must be disabled while pending save is active",
+                        activity.findViewById(R.id.cardFlashcard).isEnabled());
+                assertFalse("cardFlashcardContent must be disabled while pending save is active",
+                        activity.findViewById(R.id.cardFlashcardContent).isEnabled());
+            });
+
+            scenario.recreate();
+            waitForFlashcardReady(scenario);
+            drainWriteExecutor();
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+            scenario.onActivity(activity -> {
+                assertTrue("btnClose must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.btnClose).isEnabled());
+                assertTrue("btnMarkLearned must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.btnMarkLearned).isEnabled());
+                assertTrue("btnMarkReview must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.btnMarkReview).isEnabled());
+                assertTrue("cardFlashcard must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.cardFlashcard).isEnabled());
+                assertTrue("cardFlashcardContent must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.cardFlashcardContent).isEnabled());
+                assertTrue("btnNext must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.btnNext).isEnabled());
+                assertTrue("btnShuffle must re-enable when pending save result is lost",
+                        activity.findViewById(R.id.btnShuffle).isEnabled());
+
+                TextView tvCounter = activity.findViewById(R.id.tvCounter);
+                assertEquals("Must stay on card 1 / 2 without fabricating success",
+                        "1 / 2", tvCounter.getText().toString());
+                assertEquals("Card must remain on back side before user acts again",
+                        View.VISIBLE, activity.findViewById(R.id.layoutBack).getVisibility());
+
+                activity.findViewById(R.id.cardFlashcardContent).performClick();
+                assertEquals("Card tap must work again after recovery",
+                        View.VISIBLE, activity.findViewById(R.id.layoutFront).getVisibility());
+            });
+
+            assertEquals("Daily Goal must not change when pending save result is lost",
+                    dailyCountBefore, databaseHelper.getDailyStudiedCount(today));
+            ProgressSnapshot progressAfter = snapshotProgress(targetWordId);
+            if (priorProgress == null) {
+                assertEquals("learning_progress must remain absent", null, progressAfter);
+            } else {
+                assertEquals("learning_progress status must remain unchanged",
+                        priorProgress.status, progressAfter.status);
+                assertEquals("learning_progress timestamp must remain unchanged",
+                        priorProgress.lastStudiedAt, progressAfter.lastStudiedAt);
+            }
+            assertEquals("daily_study_log must remain unchanged",
+                    priorDailyStudiedAt, snapshotDailyLog(targetWordId, today));
+        } finally {
+            restoreProgress(targetWordId, priorProgress);
+            restoreDailyLog(targetWordId, today, priorDailyStudiedAt);
+        }
+    }
+
     private void waitForQuizReady(ActivityScenario<QuizActivity> scenario) throws InterruptedException {
         waitForQuestionCounter(scenario, "1 / 2");
     }
