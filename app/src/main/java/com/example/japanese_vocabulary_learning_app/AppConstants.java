@@ -25,6 +25,11 @@ public final class AppConstants {
     public static final String STATE_QUIZ_IS_FINISHING = "state_quiz_is_finishing";
     public static final String STATE_QUIZ_IS_RETRY = "state_quiz_is_retry";
 
+    public static final String STATE_FLASHCARD_PENDING_SAVE_ID = "state_flashcard_pending_save_id";
+    public static final String STATE_FLASHCARD_PENDING_VOCAB_ID = "state_flashcard_pending_vocab_id";
+    public static final String STATE_FLASHCARD_PENDING_CARD_INDEX = "state_flashcard_pending_card_index";
+    public static final String STATE_FLASHCARD_PENDING_STATUS = "state_flashcard_pending_status";
+
     public static final String LEVEL_N5 = "N5";
     public static final String LEVEL_N4 = "N4";
 

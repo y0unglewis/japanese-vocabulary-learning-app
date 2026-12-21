@@ -55,6 +55,7 @@
     <string name="progress_empty_banner_desc">Hãy bắt đầu học bằng Flashcard hoặc làm bài Quiz đầu tiên để theo dõi tiến độ.</string>
     <string name="progress_start_flashcard">Học Flashcard</string>
     <string name="progress_start_quiz">Làm Quiz</string>
+    <string name="progress_loading">Đang tải tiến độ học tập…</string>
     <string name="progress_error_load">Không thể tải dữ liệu tiến độ. Vui lòng thử lại.</string>
     <string name="progress_retry">Thử lại</string>
     <string name="progress_cd_streak">Biểu tượng chuỗi ngày học</string>

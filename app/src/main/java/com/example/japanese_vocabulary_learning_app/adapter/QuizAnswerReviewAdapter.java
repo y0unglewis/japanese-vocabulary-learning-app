@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.japanese_vocabulary_learning_app.R;
 import com.example.japanese_vocabulary_learning_app.model.QuizAnswerReviewItem;
+import com.example.japanese_vocabulary_learning_app.util.QuizMeaningFormatter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,8 +66,8 @@ public class QuizAnswerReviewAdapter extends RecyclerView.Adapter<QuizAnswerRevi
         void bind(QuizAnswerReviewItem item) {
             tvJapanese.setText(item.getJapanese());
             tvHiragana.setText(item.getHiragana());
-            tvSelectedAnswer.setText(item.getSelectedAnswer());
-            tvCorrectAnswer.setText(item.getCorrectAnswer());
+            tvSelectedAnswer.setText(QuizMeaningFormatter.formatForDisplay(item.getSelectedAnswer()));
+            tvCorrectAnswer.setText(QuizMeaningFormatter.formatForDisplay(item.getCorrectAnswer()));
 
             String example = item.getExample();
             String exampleMeaning = item.getExampleMeaning();
