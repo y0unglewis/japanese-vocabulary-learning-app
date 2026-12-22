@@ -29,41 +29,17 @@ import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Màn hình trò chơi bắn từ tiếng Nhật: 4 đáp án, hàng đợi 2 từ tiếng Việt, 3 mạng,
-// và đồng hồ đếm ngược cho từng câu theo mức Dễ (10s) / Trung bình (7s) / Khó (4s).
 public class VocabShooterGameActivity extends AppCompatActivity {
     private static final long NEXT_ROUND_DELAY_MS = 350L;
 
-    private TextView tvTimer;
-    private TextView tvScore;
-    private TextView tvFeedback;
-    private View layoutHearts;
+    private TextView tvTimer, tvScore, tvFeedback, tvStatusMessage;
+    private TextView tvFinalScore, tvFinalCorrect, tvFinalDetail, tvQueueCurrent, tvQueueNext;
+    private View layoutHearts, overlayStart, overlayGameOver, overlayStatus, progressLoading;
+    private View btnMoveLeft, btnMoveRight;
     private ImageView[] heartViews;
-
     private VocabShooterCanvasView gameCanvas;
-    private View overlayStart;
-    private View overlayGameOver;
-    private View overlayStatus;
-    private View progressLoading;
-    private TextView tvStatusMessage;
-    private MaterialButton btnRetryLoad;
-
-    private MaterialButton btnDiffEasy;
-    private MaterialButton btnDiffMedium;
-    private MaterialButton btnDiffHard;
-    private MaterialButton btnStartGame;
-
-    private TextView tvFinalScore;
-    private TextView tvFinalCorrect;
-    private TextView tvFinalDetail;
-    private MaterialButton btnPlayAgain;
-    private MaterialButton btnBackHome;
-
-    private View btnMoveLeft;
-    private View btnMoveRight;
-    private MaterialButton btnFire;
-    private TextView tvQueueCurrent;
-    private TextView tvQueueNext;
+    private MaterialButton btnDiffEasy, btnDiffMedium, btnDiffHard, btnStartGame;
+    private MaterialButton btnRetryLoad, btnPlayAgain, btnBackHome, btnFire;
 
     private DatabaseHelper databaseHelper;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -77,14 +53,7 @@ public class VocabShooterGameActivity extends AppCompatActivity {
     private boolean isPlaying;
     private boolean isPausedDuringPlay;
 
-    private final Runnable loadNextRoundRunnable = () -> {
-        if (!isPlaying || gameEngine == null || gameEngine.isGameOver()) {
-            return;
-        }
-        gameCanvas.setRound(gameEngine.getCurrentRound());
-        updateQueue();
-        startQuestionTimer(gameEngine.getCurrentQuestionSeconds() * 1000L);
-    };
+    private final Runnable loadNextRoundRunnable = this::showCurrentRound;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -101,8 +70,7 @@ public class VocabShooterGameActivity extends AppCompatActivity {
         super.onResume();
         if (isPlaying && isPausedDuringPlay) {
             isPausedDuringPlay = false;
-            gameCanvas.setGameplayActive(true);
-            startQuestionTimer(remainingMillis);
+            resumePlay();
         }
     }
 
@@ -110,8 +78,7 @@ public class VocabShooterGameActivity extends AppCompatActivity {
     protected void onPause() {
         if (isPlaying) {
             isPausedDuringPlay = true;
-            cancelQuestionTimer();
-            gameCanvas.setGameplayActive(false);
+            pausePlay();
         }
         super.onPause();
     }
@@ -126,7 +93,6 @@ public class VocabShooterGameActivity extends AppCompatActivity {
 
     private void initViews() {
         databaseHelper = DatabaseHelper.getInstance(this);
-
         tvTimer = findViewById(R.id.tvTimer);
         tvScore = findViewById(R.id.tvScore);
         tvFeedback = findViewById(R.id.tvFeedback);
@@ -136,7 +102,6 @@ public class VocabShooterGameActivity extends AppCompatActivity {
                 findViewById(R.id.ivHeart2),
                 findViewById(R.id.ivHeart3)
         };
-
         gameCanvas = findViewById(R.id.gameCanvas);
         overlayStart = findViewById(R.id.overlayStart);
         overlayGameOver = findViewById(R.id.overlayGameOver);
@@ -144,42 +109,35 @@ public class VocabShooterGameActivity extends AppCompatActivity {
         progressLoading = findViewById(R.id.progressLoading);
         tvStatusMessage = findViewById(R.id.tvStatusMessage);
         btnRetryLoad = findViewById(R.id.btnRetryLoad);
-
         btnDiffEasy = findViewById(R.id.btnDiffEasy);
         btnDiffMedium = findViewById(R.id.btnDiffMedium);
         btnDiffHard = findViewById(R.id.btnDiffHard);
         btnStartGame = findViewById(R.id.btnStartGame);
-
         tvFinalScore = findViewById(R.id.tvFinalScore);
         tvFinalCorrect = findViewById(R.id.tvFinalCorrect);
         tvFinalDetail = findViewById(R.id.tvFinalDetail);
         btnPlayAgain = findViewById(R.id.btnPlayAgain);
         btnBackHome = findViewById(R.id.btnBackHome);
-
         btnMoveLeft = findViewById(R.id.btnMoveLeft);
         btnMoveRight = findViewById(R.id.btnMoveRight);
         btnFire = findViewById(R.id.btnFire);
         tvQueueCurrent = findViewById(R.id.tvQueueCurrent);
         tvQueueNext = findViewById(R.id.tvQueueNext);
-
         setControlsEnabled(false);
     }
 
     private void setupListeners() {
-        findViewById(R.id.btnBack).setOnClickListener(view -> confirmExitIfPlaying());
-        btnBackHome.setOnClickListener(view -> finish());
-        btnRetryLoad.setOnClickListener(view -> loadVocabulary());
-
-        btnDiffEasy.setOnClickListener(view -> selectDifficulty(VocabShooterDifficulty.EASY));
-        btnDiffMedium.setOnClickListener(view -> selectDifficulty(VocabShooterDifficulty.MEDIUM));
-        btnDiffHard.setOnClickListener(view -> selectDifficulty(VocabShooterDifficulty.HARD));
-
-        btnStartGame.setOnClickListener(view -> startGame());
-        btnPlayAgain.setOnClickListener(view -> showStartOverlay());
-
-        btnMoveLeft.setOnClickListener(view -> gameCanvas.moveLeft());
-        btnMoveRight.setOnClickListener(view -> gameCanvas.moveRight());
-        btnFire.setOnClickListener(view -> gameCanvas.fireBeam());
+        findViewById(R.id.btnBack).setOnClickListener(v -> confirmExitIfPlaying());
+        btnBackHome.setOnClickListener(v -> finish());
+        btnRetryLoad.setOnClickListener(v -> loadVocabulary());
+        btnDiffEasy.setOnClickListener(v -> selectDifficulty(VocabShooterDifficulty.EASY));
+        btnDiffMedium.setOnClickListener(v -> selectDifficulty(VocabShooterDifficulty.MEDIUM));
+        btnDiffHard.setOnClickListener(v -> selectDifficulty(VocabShooterDifficulty.HARD));
+        btnStartGame.setOnClickListener(v -> startGame());
+        btnPlayAgain.setOnClickListener(v -> showStartOverlay());
+        btnMoveLeft.setOnClickListener(v -> gameCanvas.moveLeft());
+        btnMoveRight.setOnClickListener(v -> gameCanvas.moveRight());
+        btnFire.setOnClickListener(v -> gameCanvas.fireBeam());
         gameCanvas.setOnTargetHitListener(this::onTargetHit);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -196,15 +154,11 @@ public class VocabShooterGameActivity extends AppCompatActivity {
             try {
                 List<Vocabulary> loaded = databaseHelper.getVocabularyByLevel(null);
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) {
-                        return;
-                    }
+                    if (isFinishing() || isDestroyed()) return;
                     allVocabulary.clear();
                     allVocabulary.addAll(loaded);
-
-                    VocabShooterEngine testEngine = new VocabShooterEngine(
-                            allVocabulary, selectedDifficulty, new Random());
-                    if (!testEngine.isPlayable()) {
+                    VocabShooterEngine check = new VocabShooterEngine(allVocabulary, selectedDifficulty, new Random());
+                    if (!check.isPlayable()) {
                         showStatus(false, getString(R.string.game_error_not_enough_words), false);
                         return;
                     }
@@ -225,32 +179,20 @@ public class VocabShooterGameActivity extends AppCompatActivity {
         styleDifficultyButton(btnDiffEasy, difficulty == VocabShooterDifficulty.EASY);
         styleDifficultyButton(btnDiffMedium, difficulty == VocabShooterDifficulty.MEDIUM);
         styleDifficultyButton(btnDiffHard, difficulty == VocabShooterDifficulty.HARD);
-        if (!isPlaying) {
-            updateTimerDisplay(difficulty.getInitialSeconds());
-        }
+        if (!isPlaying) updateTimerDisplay(difficulty.getInitialSeconds());
     }
 
     private void styleDifficultyButton(MaterialButton button, boolean selected) {
-        int bgColor = ContextCompat.getColor(this,
-                selected ? R.color.kotoba_primary_dark : R.color.kotoba_surface);
-        int textColor = ContextCompat.getColor(this,
-                selected ? R.color.kotoba_on_primary : R.color.kotoba_primary_dark);
+        int bgColor = ContextCompat.getColor(this, selected ? R.color.kotoba_primary_dark : R.color.kotoba_surface);
+        int textColor = ContextCompat.getColor(this, selected ? R.color.kotoba_on_primary : R.color.kotoba_primary_dark);
         button.setBackgroundTintList(ColorStateList.valueOf(bgColor));
         button.setTextColor(textColor);
     }
 
     private void showStartOverlay() {
-        isPlaying = false;
-        cancelQuestionTimer();
-        mainHandler.removeCallbacks(loadNextRoundRunnable);
-        gameCanvas.setGameplayActive(false);
-        setControlsEnabled(false);
-
-        overlayStatus.setVisibility(View.GONE);
-        overlayGameOver.setVisibility(View.GONE);
-        overlayStart.setVisibility(View.VISIBLE);
+        stopSession();
+        showOnlyOverlay(overlayStart);
         tvFeedback.setVisibility(View.INVISIBLE);
-
         updateTimerDisplay(selectedDifficulty.getInitialSeconds());
         tvScore.setText(getString(R.string.game_score_format, 0));
         updateHearts(VocabShooterEngine.MAX_LIVES);
@@ -264,33 +206,30 @@ public class VocabShooterGameActivity extends AppCompatActivity {
             showStatus(false, getString(R.string.game_error_not_enough_words), false);
             return;
         }
-
         isPlaying = true;
         isPausedDuringPlay = false;
-        overlayStart.setVisibility(View.GONE);
-        overlayGameOver.setVisibility(View.GONE);
-        overlayStatus.setVisibility(View.GONE);
+        showOnlyOverlay(null);
         tvFeedback.setVisibility(View.INVISIBLE);
-
-        gameCanvas.setRound(gameEngine.getCurrentRound());
         gameCanvas.setGameplayActive(true);
         setControlsEnabled(true);
-
         tvScore.setText(getString(R.string.game_score_format, 0));
         updateHearts(gameEngine.getLives());
+        showCurrentRound();
+    }
+
+    private void showCurrentRound() {
+        if (!isPlaying || gameEngine == null || gameEngine.isGameOver()) return;
+        gameCanvas.setRound(gameEngine.getCurrentRound());
         updateQueue();
         startQuestionTimer(gameEngine.getCurrentQuestionSeconds() * 1000L);
     }
 
     private void onTargetHit(int optionIndex) {
-        if (!isPlaying || gameEngine == null || gameEngine.isGameOver()) {
-            return;
-        }
+        if (!isPlaying || gameEngine == null || gameEngine.isGameOver()) return;
+
         int previousSeconds = gameEngine.getCurrentQuestionSeconds();
         VocabShooterEngine.ShotResult result = gameEngine.submitAnswer(optionIndex);
-        if (result.ignored) {
-            return;
-        }
+        if (result.ignored) return;
 
         tvScore.setText(getString(R.string.game_score_format, gameEngine.getScore()));
         updateHearts(result.remainingLives);
@@ -298,48 +237,36 @@ public class VocabShooterGameActivity extends AppCompatActivity {
         if (result.correct) {
             cancelQuestionTimer();
             gameCanvas.markCorrect(optionIndex);
-
             int newSeconds = gameEngine.getCurrentQuestionSeconds();
-            if (newSeconds < previousSeconds) {
-                showFeedback(getString(R.string.game_feedback_speed_up,
-                        gameEngine.getCorrectCount(), newSeconds), true);
-            } else {
-                String jp = VocabShooterEngine.displayJapanese(result.targetWord);
-                String meaning = QuizMeaningFormatter.formatForDisplay(result.targetWord.getMeaning());
-                showFeedback(getString(R.string.game_feedback_correct,
-                        jp, meaning, VocabShooterEngine.POINTS_PER_CORRECT), true);
-            }
-
+            String message = newSeconds < previousSeconds
+                    ? getString(R.string.game_feedback_speed_up, gameEngine.getCorrectCount(), newSeconds)
+                    : getString(R.string.game_feedback_correct,
+                    VocabShooterEngine.displayJapanese(result.targetWord),
+                    QuizMeaningFormatter.formatForDisplay(result.targetWord.getMeaning()),
+                    VocabShooterEngine.POINTS_PER_CORRECT);
+            showFeedback(message, true);
             mainHandler.removeCallbacks(loadNextRoundRunnable);
             mainHandler.postDelayed(loadNextRoundRunnable, NEXT_ROUND_DELAY_MS);
-        } else {
-            gameCanvas.markWrong(optionIndex);
-            String jp = VocabShooterEngine.displayJapanese(result.hitWord);
-            String meaning = QuizMeaningFormatter.formatForDisplay(result.hitWord.getMeaning());
-            showFeedback(getString(R.string.game_feedback_wrong, jp, meaning), false);
-
-            if (result.gameOver) {
-                showGameOver();
-            }
+            return;
         }
+
+        gameCanvas.markWrong(optionIndex);
+        showFeedback(getString(R.string.game_feedback_wrong,
+                VocabShooterEngine.displayJapanese(result.hitWord),
+                QuizMeaningFormatter.formatForDisplay(result.hitWord.getMeaning())), false);
+        if (result.gameOver) showGameOver();
     }
 
     private void onQuestionTimeOut() {
-        if (!isPlaying || gameEngine == null || gameEngine.isGameOver()) {
-            return;
-        }
+        if (!isPlaying || gameEngine == null || gameEngine.isGameOver()) return;
         VocabShooterEngine.TimeoutResult result = gameEngine.handleTimeOut();
         updateHearts(result.remainingLives);
-
-        String missedJp = VocabShooterEngine.displayJapanese(result.missedWord);
-        showFeedback(getString(R.string.game_feedback_timeout, missedJp), false);
-
+        showFeedback(getString(R.string.game_feedback_timeout,
+                VocabShooterEngine.displayJapanese(result.missedWord)), false);
         if (result.gameOver) {
             showGameOver();
         } else {
-            gameCanvas.setRound(gameEngine.getCurrentRound());
-            updateQueue();
-            startQuestionTimer(gameEngine.getCurrentQuestionSeconds() * 1000L);
+            showCurrentRound();
         }
     }
 
@@ -347,7 +274,6 @@ public class VocabShooterGameActivity extends AppCompatActivity {
         cancelQuestionTimer();
         remainingMillis = durationMillis;
         updateTimerDisplay((int) Math.ceil(durationMillis / 1000.0));
-
         questionTimer = new CountDownTimer(durationMillis, 200L) {
             @Override
             public void onTick(long millisUntilFinished) {
@@ -361,8 +287,7 @@ public class VocabShooterGameActivity extends AppCompatActivity {
                 updateTimerDisplay(0);
                 onQuestionTimeOut();
             }
-        };
-        questionTimer.start();
+        }.start();
     }
 
     private void cancelQuestionTimer() {
@@ -372,50 +297,64 @@ public class VocabShooterGameActivity extends AppCompatActivity {
         }
     }
 
-    private void showGameOver() {
+    private void pausePlay() {
+        cancelQuestionTimer();
+        gameCanvas.setGameplayActive(false);
+    }
+
+    private void resumePlay() {
+        if (!isPlaying) return;
+        gameCanvas.setGameplayActive(true);
+        startQuestionTimer(remainingMillis);
+    }
+
+    private void stopSession() {
         isPlaying = false;
         isPausedDuringPlay = false;
         cancelQuestionTimer();
         mainHandler.removeCallbacks(loadNextRoundRunnable);
         gameCanvas.setGameplayActive(false);
         setControlsEnabled(false);
+    }
 
+    private void showGameOver() {
+        stopSession();
         int score = gameEngine == null ? 0 : gameEngine.getScore();
         int correct = gameEngine == null ? 0 : gameEngine.getCorrectCount();
         int finalSeconds = gameEngine == null
                 ? selectedDifficulty.getInitialSeconds()
                 : gameEngine.getCurrentQuestionSeconds();
-
         tvFinalScore.setText(String.valueOf(score));
         tvFinalCorrect.setText(String.valueOf(correct));
-        tvFinalDetail.setText(getString(
-                R.string.game_summary_detail,
-                getDifficultyShortLabel(selectedDifficulty),
-                finalSeconds));
-        overlayGameOver.setVisibility(View.VISIBLE);
+        tvFinalDetail.setText(getString(R.string.game_summary_detail,
+                getDifficultyShortLabel(selectedDifficulty), finalSeconds));
+        showOnlyOverlay(overlayGameOver);
     }
 
     private void showStatus(boolean loading, String message, boolean showRetry) {
-        overlayStart.setVisibility(View.GONE);
-        overlayGameOver.setVisibility(View.GONE);
-        overlayStatus.setVisibility(View.VISIBLE);
+        showOnlyOverlay(overlayStatus);
         progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
         tvStatusMessage.setText(message);
         btnRetryLoad.setVisibility(showRetry ? View.VISIBLE : View.GONE);
     }
 
+    private void showOnlyOverlay(View activeOverlay) {
+        overlayStart.setVisibility(activeOverlay == overlayStart ? View.VISIBLE : View.GONE);
+        overlayGameOver.setVisibility(activeOverlay == overlayGameOver ? View.VISIBLE : View.GONE);
+        overlayStatus.setVisibility(activeOverlay == overlayStatus ? View.VISIBLE : View.GONE);
+    }
+
     private void showFeedback(String message, boolean positive) {
         tvFeedback.setText(message);
-        tvFeedback.setTextColor(ContextCompat.getColor(
-                this, positive ? R.color.kotoba_success : R.color.kotoba_error));
+        tvFeedback.setTextColor(ContextCompat.getColor(this,
+                positive ? R.color.kotoba_success : R.color.kotoba_error));
         tvFeedback.setVisibility(View.VISIBLE);
     }
 
     private void updateTimerDisplay(int seconds) {
         tvTimer.setText(getString(R.string.game_timer_seconds, Math.max(0, seconds)));
-        int color = ContextCompat.getColor(
-                this, isPlaying && seconds <= 2 ? R.color.kotoba_error : R.color.kotoba_text);
-        tvTimer.setTextColor(color);
+        tvTimer.setTextColor(ContextCompat.getColor(this,
+                isPlaying && seconds <= 2 ? R.color.kotoba_error : R.color.kotoba_text));
     }
 
     private void updateHearts(int lives) {
@@ -428,17 +367,15 @@ public class VocabShooterGameActivity extends AppCompatActivity {
     }
 
     private void updateQueue() {
-        if (gameEngine == null) {
-            return;
-        }
-        Vocabulary current = gameEngine.getCurrentWord();
-        Vocabulary next = gameEngine.getNextWord();
-        tvQueueCurrent.setText(current == null
+        if (gameEngine == null) return;
+        tvQueueCurrent.setText(formatQueueWord(gameEngine.getCurrentWord()));
+        tvQueueNext.setText(formatQueueWord(gameEngine.getNextWord()));
+    }
+
+    private String formatQueueWord(Vocabulary word) {
+        return word == null
                 ? getString(R.string.game_queue_placeholder)
-                : QuizMeaningFormatter.formatForDisplay(current.getMeaning()));
-        tvQueueNext.setText(next == null
-                ? getString(R.string.game_queue_placeholder)
-                : QuizMeaningFormatter.formatForDisplay(next.getMeaning()));
+                : QuizMeaningFormatter.formatForDisplay(word.getMeaning());
     }
 
     private void setControlsEnabled(boolean enabled) {
@@ -455,38 +392,22 @@ public class VocabShooterGameActivity extends AppCompatActivity {
             finish();
             return;
         }
-        cancelQuestionTimer();
-        gameCanvas.setGameplayActive(false);
-
+        pausePlay();
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.game_exit_dialog_title)
                 .setMessage(R.string.game_exit_dialog_message)
-                .setNegativeButton(R.string.game_exit_cancel, (dialog, which) -> {
-                    if (isPlaying) {
-                        gameCanvas.setGameplayActive(true);
-                        startQuestionTimer(remainingMillis);
-                    }
-                })
-                .setPositiveButton(R.string.game_exit_confirm, (dialog, which) -> {
+                .setNegativeButton(R.string.game_exit_cancel, (d, w) -> resumePlay())
+                .setPositiveButton(R.string.game_exit_confirm, (d, w) -> {
                     isPlaying = false;
                     finish();
                 })
-                .setOnCancelListener(dialog -> {
-                    if (isPlaying) {
-                        gameCanvas.setGameplayActive(true);
-                        startQuestionTimer(remainingMillis);
-                    }
-                })
+                .setOnCancelListener(d -> resumePlay())
                 .show();
     }
 
     private String getDifficultyShortLabel(VocabShooterDifficulty difficulty) {
-        if (difficulty == VocabShooterDifficulty.MEDIUM) {
-            return getString(R.string.game_difficulty_medium_short);
-        }
-        if (difficulty == VocabShooterDifficulty.HARD) {
-            return getString(R.string.game_difficulty_hard_short);
-        }
+        if (difficulty == VocabShooterDifficulty.MEDIUM) return getString(R.string.game_difficulty_medium_short);
+        if (difficulty == VocabShooterDifficulty.HARD) return getString(R.string.game_difficulty_hard_short);
         return getString(R.string.game_difficulty_easy_short);
     }
 }

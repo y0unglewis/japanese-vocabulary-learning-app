@@ -102,7 +102,6 @@ public class VocabShooterEngineTest {
         assertEquals(2, miss.remainingLives);
         assertFalse(miss.gameOver);
 
-        // Bắn lại ô đã sai không bị trừ thêm mạng.
         VocabShooterEngine.ShotResult duplicate = engine.submitAnswer(wrongIndex);
         assertTrue(duplicate.ignored);
         assertEquals(2, engine.getLives());

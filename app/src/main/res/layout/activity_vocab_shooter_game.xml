@@ -6,7 +6,6 @@
     android:background="@color/kotoba_background"
     android:orientation="vertical">
 
-    <!-- Thanh HUD trên: góc trái có thời gian và điểm, góc phải có 3 trái tim -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -90,7 +89,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Dòng thông báo đúng/sai hoặc giảm thời gian -->
     <TextView
         android:id="@+id/tvFeedback"
         android:layout_width="match_parent"
@@ -105,7 +103,6 @@
         android:textStyle="bold"
         android:visibility="invisible" />
 
-    <!-- Khu vực sân chơi và các màn hình phụ -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -116,7 +113,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
-        <!-- Màn hình chọn độ khó và bắt đầu -->
         <ScrollView
             android:id="@+id/overlayStart"
             android:layout_width="match_parent"
@@ -228,7 +224,6 @@
             </LinearLayout>
         </ScrollView>
 
-        <!-- Màn hình kết thúc khi hết 3 mạng -->
         <LinearLayout
             android:id="@+id/overlayGameOver"
             android:layout_width="match_parent"
@@ -340,7 +335,6 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <!-- Trạng thái đang tải / lỗi dữ liệu -->
         <LinearLayout
             android:id="@+id/overlayStatus"
             android:layout_width="match_parent"
@@ -382,7 +376,6 @@
         android:layout_height="1dp"
         android:background="@color/kotoba_border" />
 
-    <!-- Thanh dưới: cụm điều khiển trái + hàng đợi 2 từ tiếng Việt ở góc dưới bên phải -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -447,7 +440,6 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
-        <!-- Góc dưới bên phải: Hàng đợi 2 từ tiếng Việt (1 từ cần tìm + 1 từ tiếp theo) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
