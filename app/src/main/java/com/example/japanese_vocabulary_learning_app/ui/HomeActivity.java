@@ -147,6 +147,7 @@ public class HomeActivity extends AppCompatActivity {
         findViewById(R.id.home_flashcard).setOnClickListener(view -> bottomNavigation.setSelectedItemId(R.id.nav_flashcard));
         findViewById(R.id.home_quiz).setOnClickListener(view -> bottomNavigation.setSelectedItemId(R.id.nav_quiz));
         findViewById(R.id.home_progress).setOnClickListener(view -> bottomNavigation.setSelectedItemId(R.id.nav_progress));
+        findViewById(R.id.home_game).setOnClickListener(view -> openModule("VocabShooterGameActivity"));
         findViewById(R.id.home_favorites).setOnClickListener(view -> openModule("FavoritesActivity"));
         findViewById(R.id.home_settings).setOnClickListener(view -> openModule("SettingsActivity"));
     }

@@ -48,5 +48,8 @@
             android:exported="false" />
         <activity android:name=".ui.QuizHistoryActivity"
             android:exported="false" />
+        <!-- Game bắn từ tiếng Nhật -->
+        <activity android:name=".ui.VocabShooterGameActivity"
+            android:exported="false" />
     </application>
 </manifest>

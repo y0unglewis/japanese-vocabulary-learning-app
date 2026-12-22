@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_game">Trò chơi bắn từ</string>
+    <string name="game_title">Bắn Từ Tiếng Nhật</string>
+    <string name="game_subtitle_japanese">ことばシューター</string>
+    <string name="game_intro_desc">Di chuyển nhân vật ở thanh dưới và bắn tia vào khung từ tiếng Nhật đúng với nghĩa tiếng Việt ở góc dưới bên phải.</string>
+    <string name="game_difficulty_label">Chọn độ khó</string>
+    <string name="game_difficulty_easy">Dễ (10s)</string>
+    <string name="game_difficulty_medium">Trung bình (7s)</string>
+    <string name="game_difficulty_hard">Khó (4s)</string>
+    <string name="game_difficulty_easy_short">Dễ</string>
+    <string name="game_difficulty_medium_short">Trung bình</string>
+    <string name="game_difficulty_hard_short">Khó</string>
+    <string name="game_difficulty_rule">Mỗi 10 câu đúng giảm 10% thời gian mỗi câu (tối thiểu 4 giây). Có 3 mạng.</string>
+    <string name="game_start_button">Bắt đầu chơi</string>
+    <string name="game_play_again">Chơi lại</string>
+    <string name="game_back_home">Về trang chủ</string>
+    <string name="game_retry_load">Thử tải lại</string>
+    <string name="game_loading">Đang tải từ vựng…</string>
+    <string name="game_error_load">Không thể tải từ vựng. Vui lòng thử lại.</string>
+    <string name="game_error_not_enough_words">Cần ít nhất 4 từ vựng khác nghĩa để chơi.</string>
+    <string name="game_timer_seconds">%1$ds</string>
+    <string name="game_score_format">%1$d điểm</string>
+    <string name="game_queue_current_label">Cần tìm</string>
+    <string name="game_queue_next_label">Tiếp theo</string>
+    <string name="game_queue_placeholder">—</string>
+    <string name="game_action_fire">Bắn</string>
+    <string name="game_arrow_left">◀</string>
+    <string name="game_arrow_right">▶</string>
+    <string name="game_cd_back">Quay lại trang chủ</string>
+    <string name="game_cd_move_left">Sang trái</string>
+    <string name="game_cd_move_right">Sang phải</string>
+    <string name="game_cd_fire">Bắn tia</string>
+    <string name="game_cd_hearts">Còn %1$d trên 3 mạng</string>
+    <string name="game_feedback_correct">✓ Đúng! %1$s = %2$s (+%3$d)</string>
+    <string name="game_feedback_speed_up">✓ Đúng %1$d câu! Thời gian còn %2$ds/câu</string>
+    <string name="game_feedback_wrong">✕ Sai! %1$s nghĩa là \"%2$s\"</string>
+    <string name="game_feedback_timeout">✕ Hết giờ! Đáp án là %1$s</string>
+    <string name="game_over_title">Hết mạng!</string>
+    <string name="game_summary_score">Điểm số</string>
+    <string name="game_summary_correct">Số câu đúng</string>
+    <string name="game_summary_detail">Mức %1$s • Thời gian cuối: %2$ds/câu</string>
+    <string name="game_exit_dialog_title">Thoát trò chơi?</string>
+    <string name="game_exit_dialog_message">Bạn có chắc muốn dừng lượt chơi hiện tại không?</string>
+    <string name="game_exit_confirm">Thoát</string>
+    <string name="game_exit_cancel">Chơi tiếp</string>
+</resources>

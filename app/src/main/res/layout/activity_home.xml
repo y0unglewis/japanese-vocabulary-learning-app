@@ -46,8 +46,14 @@
                         android:textColor="@color/kotoba_text_secondary" />
                 </LinearLayout>
                 <ImageButton
+                    android:id="@+id/home_game"
+                    style="@style/Widget.Kotoba.HomeQuickAction"
+                    android:contentDescription="@string/home_game"
+                    android:src="@drawable/ic_home_game" />
+                <ImageButton
                     android:id="@+id/home_favorites"
                     style="@style/Widget.Kotoba.HomeQuickAction"
+                    android:layout_marginStart="@dimen/space_small"
                     android:contentDescription="@string/home_favorites"
                     android:src="@drawable/home_icon_favorite" />
                 <ImageButton
